@@ -4,4 +4,5 @@ data
 .github
 *.md
 seen.json
+skipped.json
 docs

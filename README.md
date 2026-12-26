@@ -20,12 +20,12 @@ I built this after applying to hundreds of student jobs myself. Most of the time
 ## How it works
 
 ```
-Arbeitnow + company feeds -> collect.js (once a day) -> site/jobs.json -> your browser <- your CV
+Arbeitnow + company sites -> collect.js (once a day) -> site/jobs.json -> your browser <- your CV
 ```
 
 There is no server that receives data. The browser reads the CV (`site/cv.js`) and does the matching (`site/match.js`). The collector uses the same matching file, so an ad in the list and an ad you paste are read by the same rules.
 
-**Sources.** Arbeitnow's free job feed, and the public job lists of the companies in `companies.json`, which use Personio, Greenhouse, Ashby, Lever or Recruitee. Every job links to the original page. To add a company, add its short name from the job page address. The collector asks slowly, one company at a time, and leaves out sites that block programs or forbid them.
+**Sources.** Arbeitnow's free job feed, and the public job lists of the companies in `companies.json`, which use Personio, Greenhouse, Ashby, Lever or Recruitee, and the career sites in `careers.js`, such as Fraunhofer, DLR and Mercedes-Benz. Every job links to the original page. To add a company, add its short name from the job page address. The collector asks slowly, one company at a time, and leaves out sites that block programs or forbid them.
 
 **Why not LinkedIn, Indeed or StepStone?** Their terms do not allow copying jobs to another site. The search words and the paste box cover them instead.
 

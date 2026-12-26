@@ -11,8 +11,8 @@ export const GERMAN = ["None", "A1", "A2", "B1", "B2", "C1", "C2 / native"];
 export const GOOD = 65;
 
 const KIND_RULES = {
-  thesis: /\bthesis\b|abschlussarbeit|masterarbeit|bachelorarbeit/,
-  ws: /werkstud|working student|studentische|student (assistant|job)|hiwi\b/,
+  thesis: /thes[ie]s\b|abschlussarbeit|masterarbeit|bachelorarbeit|studienarbeit|semesterarbeit/,
+  ws: /werkstud|working student|studentische|student (assistant|job)|^students?(\*?in|\/-?in|en)?\b|hiwi\b/,
   intern: /praktik|\binternships?\b|\binterns?\b|praxissemester/,
   side: /minijob|nebenjob|aushilf|studentenjob|ferienjob/,
   junior: /\bjunior\b|trainee|graduate|absolvent|berufseinst|\bentry\b/,
@@ -20,15 +20,15 @@ const KIND_RULES = {
 const SENIOR = /\bsenior\b|\blead\b|head of|leiter(in)?\b|team ?lead|director|principal|leitung\b/;
 
 const AREA_RULES = {
-  data: /\bdata|daten(?!schutz|erfass)|\bai\b|\bki\b|machine learning|\bml\b|analytics|\bbi\b|business intelligence|kuenstliche intell|\bllm|computer vision|robotic/,
-  it: /software|develop(er|ment engineer)|entwickler|frontend|backend|full.?stack|devops|\bcloud\b|\bit\b|\bit-|informati[ck]|\bweb|cyber|security|\bqa\b|test(er|ing|automat)|system.?admin|\bsap\b|programm|computer|digitalisier|embedded|platform/,
-  eng: /engineer(ing)?\b(?!.*(software|data|cloud|gtm|machine learning|\bai\b))|ingenieur|maschinenbau|mechani|elektro|electri|konstruktion|\bcad\b|fertigung|produktion|manufactur|aircraft|automotive|qualitaet|quality|robotic|hardware|verfahrens|techni(k|sch)/,
+  data: /\bdata|daten(?!schutz|erfass)|\bai\b|\bki\b|machine learning|\bml\b|analytics|\bbi\b|business intelligence|kuenstliche intell|\bllm|computer vision|robot|\bslam\b|point.?cloud|reinforcement|transformer.modell|foundation model|segmentation|semantisch|neural|algorithm/,
+  it: /software|develop(er|ment engineer)|entwickler|frontend|backend|full.?stack|devops|\bcloud\b|\bit\b|\bit-|informati[ck]|\bweb|cyber|security|\bqa\b|test(er|ing|automat)|system.?admin|\bsap\b|programm|computer|digitalisier|embedded|platform|fuzzing|backdoor|\bapps?\b|release|internet of things|\biot\b/,
+  eng: /engineer(ing)?\b(?!.*(software|data|cloud|gtm|machine learning|\bai\b))|ingenieur|maschinenbau|mechani|elektro|electri|konstruktion|\bcad\b|fertigung|produktion|manufactur|aircraft|automotive|qualitaet|quality|robotic|hardware|verfahrens|techni(k|sch)|technolog|robot|fahrzeug|motor(en|sport)?\b|motorenentw|karosserie|rohbau|montage|powertrain|triebstrang|antrieb|bordnetz|batter|brennstoff|laser|\bopti(k|sch|cal)|werkstoff|metall|3d.?druck|additive|zerspan|machining|fabrik|\bflug|luftfahrt|raumfahrt|satelli|aerospace|aircraft|drohne|drone|pruefstand|waerme|thermi|sensor|mikrosystem|halbleiter|semiconductor|aerodynam|turbul/,
   arch: /^(?!.*(software|solution|cloud|data|enterprise)).*archite[ck]t|hochbau|tiefbau|bauleit|\bbau(ing|wes|zeich|proj|tech)|tragwerk|\bbim\b|\btga\b|construction|stadtplan|immobilien|real estate|facility/,
-  env: /energie|energy|solar|photovolta|\bwind\b|windkraft|umwelt|environment|nachhaltig|sustainab|\besg\b|klima|climate|agrar|landwirt|\bforst|wasserstoff|hydrogen|recycl/,
-  sci: /scien(ce|tist)(?<!data scien(ce|tist))|chemi|biolog|biotech|\blabor(ant|\b)|laboratory|physi(k|cs)\b|physiker|forschung|\bresearch(?!.*\bux)|geolog|material(wiss|science)/,
+  env: /energie|energy|solar|photovolta|\bwind\b|windkraft|umwelt|environment|nachhaltig|sustainab|\besg\b|klima|climate|agrar|landwirt|\bforst|wasserstoff|hydrogen|\bh2\b|recycl|oekobilanz|kraftwerk/,
+  sci: /scien(ce|tist)(?<!data scien(ce|tist))|chemi|biolog|biotech|\blabor(ant|\b)|laboratory|physi(k|cs)\b|physiker|forschung|\bresearch(?!.*\bux)|geolog|material(wiss|science| science)|quant(en|um)|stammzell|stem cell|zellkultur|protein|membran|kataly|cataly|pyrolyse|polymer|biokunststoff|extraktion|analytik|molek|diamant|diamond|wolken|atmosph|reststoff/,
   health: /medizin|medical|pflege|klini[ks]|clinical|health|gesund|patient|therap|\barzt|aerzt|apothek|pharma|psycholog|fitness|\bsport|ernaehrung|nutrition/,
   fin: /financ|finanz|controll|account(?!.*(manage|execut))|buchhalt|\baudit|steuer(?!ung)|\btax\b|invest|\brisk|insurance|versicherung|venture|\bbank|treasury|payroll|fakturier/,
-  biz: /business|consult|\bberat(er|ung)|unternehmensberat|operations|project|projekt|strateg|founder|product (manage|owner)|produktmanage|prozess|\bprocess|\bmanagement|analyst|innovation|transformation/,
+  biz: /business|consult|\bberat(er|ung)|unternehmensberat|operations|project|projekt|strateg|founder|product (manage|owner)|produktmanage|prozess|\bprocess|management\b|analyst|innovation|transformation/,
   adm: /office|assist|\bbuero|empfang|sekretar|sachbearb|verwaltung|administration|datenerfass|politi|public (sector|policy)/,
   law: /legal|\brecht|\bjura\b|jurist|anwalt|\blaw\b|compliance|datenschutz|privacy|patent|regulator/,
   hr: /\bhr\b|human resources|recruit|talent|people|\bpersonal(er|wes|abt|manage|entwick|refer|gewinn)|employer brand/,
@@ -37,7 +37,7 @@ const AREA_RULES = {
   des: /design|\bux\b|\bui\b|foto|photo|grafik|graphic|creative|kreativ/,
   edu: /paedagog|erzieh|lehr(er|kraft)|teach|\btutor|nachhilfe|\bsozial(?!vers)|\bkita\b|kinder|jugend|\btrainer|e-?learning|education|(?<!aus)bildung/,
   hosp: /gastro|hotel|restaurant|kellner|servicekraft|barista|\bkoch|kueche|verkaeuf|einzelhandel|retail|\bkasse|\bstore|filial|event|veranstalt|touris|\breise|travel|promot(er|ion)|\bmesse/,
-  log: /logisti|supply chain|\blager|warehouse|versand|einkauf|procurement|purchasing|fahrer|driver|chauffeur|fulfil|transport/,
+  log: /logisti|supply chain|\blager|warehouse|versand|einkauf|procurement|purchasing|fahrer|driver|chauffeur|fulfil|transport|beschaffung|lieferant|lieferkette|leergut/,
 };
 
 // name: [pattern, page to start learning (optional), weight (optional)]
@@ -168,7 +168,7 @@ export const findSkills = text => hits(SKILLS, norm(text));
 
 export function findKinds(title, types = []) {
   const t = norm(title), found = hits(KIND_RULES, t);
-  if (/umschulung|^ausbildung|\bazubi/.test(t)) return [];
+  if (/umschulung|^ausbildung|\bazubi|initiativbewerbung|unsolicited|speculative application/.test(t)) return []; // not a student job, or not an open one
   if (found.length) return SENIOR.test(t) && !/ws|intern|thesis/.test(found) ? [] : found;
   const byType = hits(KIND_RULES, norm(types.join(" ; ").replace(/student college/i, "werkstudent").replace(/\bstudent\b/i, "werkstudent")));
   return SENIOR.test(t) ? [] : byType.slice(0, 1);

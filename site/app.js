@@ -5,7 +5,7 @@ const $ = id => document.getElementById(id), DAY = 864e5, PAGE = 6, KEY = "jobpu
 const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids.filter(k => k != null && k !== "")); return e; };
 const plural = (n, one, many = one + "s") => `${n} ${n === 1 ? one : many}`;
 const SAFE_LINK = /^https:\/\//;
-const WEEKS = ["Last 7 days", "8 to 14", "15 to 21", "22 to 30 days"], age = d => Math.round((Date.parse(new Date().toISOString().slice(0, 10)) - Date.parse(d)) / DAY), week = d => Math.min(3, Math.floor(Math.max(0, age(d)) / 7));
+const WEEKS = ["Last 7 days", "8 to 14", "15 to 21", "22 to 30 days"], age = d => Math.round((Date.parse(new Date().toISOString().slice(0, 10)) - Date.parse(d)) / DAY), week = d => !d ? -1 : Math.min(3, Math.floor(Math.max(0, age(d)) / 7));
 const SAMPLE = "Student of Business Informatics. Skills: Python, SQL, Excel, Power BI, Git, data analysis, statistics, project management. English C1, German B1.";
 
 let jobs = [], me = null, before = null, added = new Set(), cvText = "", day = null, shown = {}, germanOpen = null; // added: skills the student ticked by hand
@@ -22,8 +22,8 @@ const store = { // some browsers block storage, and the site must work without i
 async function loadJobs() {
   const { updated, jobs: all } = await (await fetch("jobs.json")).json();
   const oldest = new Date(Date.now() - 31 * DAY).toISOString().slice(0, 10);
-  jobs = all.filter(j => j.d > oldest && SAFE_LINK.test(j.u));
-  $("stock").textContent = `${plural(jobs.length, "job")} from the last 30 days, ${jobs.filter(j => week(j.d) === 0).length} of them from this week. Updated ${new Date(updated).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" })}.`;
+  jobs = all.filter(j => (!j.d || j.d > oldest) && SAFE_LINK.test(j.u));
+  $("stock").textContent = `${plural(jobs.length, "open job")}, ${jobs.filter(j => week(j.d) === 0).length} of them new in the last 7 days. Updated ${new Date(updated).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" })}.`;
 }
 
 function fail(message) { $("error").textContent = message; if (message) $("error").scrollIntoView({ block: "center" }); }
@@ -69,7 +69,7 @@ const card = r => el("li", { className: r.good ? "job good" : "job" },
   el("div", { className: "score" }, el("b", {}, r.points), el("span", {}, verdict(r))),
   el("div", {},
     el("h4", {}, el("a", { href: r.job.u, target: "_blank", rel: "noopener noreferrer" }, r.job.t)),
-    el("p", { className: "meta" }, [r.job.co, r.job.ci.slice(0, 3).join(", "), r.job.k.map(k => KINDS[k]).join(", "), `posted ${ago(r.job.d)}`].join(" · ")),
+    el("p", { className: "meta" }, [r.job.co, r.job.ci.slice(0, 3).join(", "), r.job.k.map(k => KINDS[k]).join(", "), r.job.d ? `posted ${ago(r.job.d)}` : "open now, the ad gives no date"].join(" · ")),
     ...reasons(r)));
 
 const moreButton = (key, total) => total > (shown[key] ?? PAGE) ? el("button", { type: "button", onclick: () => { shown[key] = (shown[key] ?? PAGE) + 2 * PAGE; render(); } }, "Show more") : null;
