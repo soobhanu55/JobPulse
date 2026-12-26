@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { test } from "node:test";
 import { deflateRawSync } from "node:zlib";
-import { plain, readPage, tidyCity } from "../collect.js";
+import { fromPersonio, merge, plain, readPage, tidyCity } from "../collect.js";
 import { readCv } from "../site/cv.js";
 import { AREAS, KINDS, SKILLS } from "../site/match.js";
 
@@ -56,7 +56,7 @@ test("the published job list is complete and safe to show", async () => {
   const { jobs, updated } = JSON.parse(await readFile("site/jobs.json", "utf8"));
   assert.ok(jobs.length >= 10 && !isNaN(Date.parse(updated)));
   for (const j of jobs) {
-    assert.ok(j.t && j.co && j.ci.length && j.u.startsWith("https://www.arbeitnow.com/") && /^\d{4}-\d\d-\d\d$/.test(j.d), j.u);
+    assert.ok(j.t && j.co && j.ci.length && /^https:\/\/(www\.arbeitnow\.com|[a-z0-9-]+\.jobs\.personio\.de)\//.test(j.u) && /^\d{4}-\d\d-\d\d$/.test(j.d), j.u);
     assert.ok(!/[<>]/.test(j.t + j.co + j.ci), j.t);
     assert.ok(j.k.length && j.k.every(k => k in KINDS) && j.a.every(a => a in AREAS) && j.s.every(s => s in SKILLS) && j.g >= 0 && j.g <= 6, j.t);
   }
@@ -66,4 +66,16 @@ test("no third-party code, no inline scripts, and the page may only talk to itse
   assert.ok(!/unsafe|https?:|\*/.test(csp) && csp.includes("connect-src 'self'"));
   for (const page of ["index", "privacy"]) assert.ok(!/<script(?![^>]*\bsrc="(?!http))|\son\w+=|<style|\sstyle=/.test(await readFile(`site/${page}.html`, "utf8")), page);
   assert.ok(!/innerHTML|insertAdjacent|\beval\(|sendBeacon|XMLHttpRequest/.test(await readFile("site/app.js", "utf8") + await readFile("site/cv.js", "utf8")));
+});
+
+test("a company feed: only student jobs in Germany that are new enough", () => {
+  const position = (id, name, office, date, type = "permanent") => `<position><id>${id}</id><office>${office}</office><department>IT</department><name>${name}</name><jobDescriptions><jobDescription><name>Profile</name><value><![CDATA[<p>Python and SQL. German is a plus.</p>]]></value></jobDescription></jobDescriptions><employmentType>${type}</employmentType><createdAt>${date}T10:00:00+00:00</createdAt></position>`;
+  const xml = `<workzag-jobs>${position(1, "Working Student Data (m/f/d)", "Munich", "2026-12-20")}${position(2, "Working Student Data", "Vienna", "2026-12-20")}${position(3, "Working Student Data", "Berlin", "2026-10-01")}${position(4, "Senior Engineer", "Berlin", "2026-12-20")}${position(5, "Product team", "Berlin", "2026-12-20", "intern")}</workzag-jobs>`;
+  const jobs = fromPersonio("acme", "ACME", xml, "2026-11-26");
+  assert.deepEqual(jobs.map(j => [j.t, j.co, j.ci[0], j.u, j.d, j.k[0], j.g]), [["Working Student Data (m/f/d)", "ACME", "München", "https://acme.jobs.personio.de/job/1", "2026-12-20", "ws", 0], ["Product team", "ACME", "Berlin", "https://acme.jobs.personio.de/job/5", "2026-12-20", "intern", 0]]);
+  assert.deepEqual(jobs[0].s.sort(), ["Python", "SQL"]);
+});
+test("the same job from two sources is shown once, with all its cities", () => {
+  const a = { t: "Intern Sales (m/w/d)", co: "ACME", ci: ["Berlin"], d: "2026-12-01", u: "own" }, b = { ...a, t: "Intern Sales (m/w/d) ", co: "Acme GmbH", ci: ["Köln"], u: "feed" };
+  assert.deepEqual(merge([a, b, { ...a, co: "Other" }]).map(j => [j.co, j.u, j.ci]), [["ACME", "own", ["Berlin", "Köln"]], ["Other", "own", ["Berlin"]]]);
 });
