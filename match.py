@@ -1,8 +1,8 @@
 """Rank the scraped postings for a CV, and show what skills each posting asks that the CV lacks.
 
 Three rankers over the same postings:
-  tfidf      word/bigram TF-IDF + cosine similarity (the CineMatch content-based approach)
-  embedding  multilingual sentence embeddings of chunked text (the ResumeLens model)
+  tfidf      word/bigram TF-IDF + cosine similarity
+  embedding  multilingual sentence embeddings of chunked text
   hybrid     reciprocal-rank fusion of the two (no measured gain over embedding alone, see matching_results.md)
 
     python match.py examples/sample_cv.txt --k 5 --method embedding --max-german "good (B1-B2)"
