@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { SKILLS, advise, findAreas, findKinds, findSkills, germanInCv, germanNeeded, rank, readAd, score } from "../site/match.js";
+import { AREAS, KINDS, SKILLS, advise, findAreas, findKinds, findSkills, germanInCv, germanNeeded, nearby, rank, readAd, score, searchWords } from "../site/match.js";
 
 const me = (skills, more) => ({ skills: new Set(skills), areas: new Set(["data"]), kinds: new Set(["ws"]), german: 3, ...more });
 const job = (s, more) => ({ t: "x", co: "y", ci: ["Berlin"], d: "2026-12-20", k: ["ws"], a: ["data"], s, g: 0, gw: "none", ...more });
@@ -47,12 +47,17 @@ test("type of job: senior jobs and apprenticeships are left out", () => {
   assert.deepEqual(findKinds("Senior Engineer", ["Entry"]), []);
   assert.deepEqual(findKinds("Ausbildung Kaufleute", ["berufseinstieg"]), []);
   assert.deepEqual(findKinds("Data Analyst", ["Student college"]), ["ws"]);
+  assert.deepEqual(findKinds("Barista (Minijob)"), ["side"]);
 });
 
 test("career area", () => {
-  assert.deepEqual(findAreas("Werkstudent Social Media"), ["mkt"]);
+  assert.deepEqual(findAreas("Werkstudent Social Media"), ["mkt", "media"]);
   assert.ok(findAreas("Working Student Data Engineering").includes("data"));
   assert.deepEqual(findAreas("Werkstudent (m/w/d)", ["Marketing"]), ["mkt"]);
+  assert.deepEqual(findAreas("Werkstudent (m/w/d)"), ["other"]);
+  for (const [title, area] of [["Werkstudent Jura", "law"], ["Nachhilfelehrer Mathe", "edu"], ["Praktikum Architektur", "arch"], ["Werkstudent Laborant Chemie", "sci"], ["Barista", "hosp"],
+    ["Aushilfe Lager", "log"], ["Praktikanten Redaktion", "media"], ["Werkstudent Buchhaltung", "fin"], ["Praktikum Psychologie", "health"], ["Werkstudent Photovoltaik", "env"], ["Werkstudent Büro", "adm"]])
+    assert.ok(findAreas(title).includes(area), `${title}: ${findAreas(title)}`);
 });
 
 test("score: full marks need several matching skills, and too little German is never a good fit", () => {
@@ -60,7 +65,8 @@ test("score: full marks need several matching skills, and too little German is n
   assert.ok(score(job(["Python"]), me(["Python"])).points < 86);
   assert.equal(score(job(["Python", "SQL"]), me([])).points, 45);
   assert.equal(score(job(["Python", "SQL", "Git"], { g: 5 }), me(["Python", "SQL", "Git"])).good, false);
-  assert.equal(score(job(["Python", "SQL", "Git"], { g: 4 }), me(["Python", "SQL", "Git"])).good, true);
+  assert.equal(score(job(["Python", "SQL", "Git"], { g: 4 }), me(["Python", "SQL", "Git"])).good, false);
+  assert.equal(score(job(["Python", "SQL", "Git"], { g: 3 }), me(["Python", "SQL", "Git"])).good, true);
 });
 
 test("rank keeps only the chosen area and type, best first", () => {
@@ -85,3 +91,14 @@ test("a very long hostile text is handled quickly", () => {
 });
 
 test("every learning link is https", () => Object.entries(SKILLS).forEach(([name, [, link]]) => assert.ok(!link || link.startsWith("https://"), name)));
+
+test("jobs outside the chosen areas need two matching skills and enough German", () => {
+  const far = more => job(["Python", "SQL"], { a: ["fin"], ...more });
+  assert.equal(nearby([far(), far({ g: 5 }), far({ s: ["Python"] }), job(["Python", "SQL"])], me(["Python", "SQL"])).length, 1);
+});
+
+test("search words use the chosen types, areas and skills", () => {
+  const words = searchWords(me(["Python", "Excel"]), []);
+  assert.deepEqual(words, ["Werkstudent Data", "Werkstudent Python"]);
+  for (const k of Object.keys(KINDS)) for (const a of Object.keys(AREAS)) assert.ok(searchWords(me([], { kinds: new Set([k]), areas: new Set([a]) }), []).every(w => !w.includes("undefined")));
+});

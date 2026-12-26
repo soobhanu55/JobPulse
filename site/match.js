@@ -1,9 +1,11 @@
 // The matching rules. Used by the website (for CVs and pasted ads) and by collect.js (for the job feed).
 
-export const KINDS = { ws: "Working student", intern: "Internship", thesis: "Thesis", junior: "First full-time job" };
+export const KINDS = { ws: "Working student", intern: "Internship", thesis: "Thesis", side: "Side job (Minijob)", junior: "First full-time job" };
 export const AREAS = {
-  it: "Software & IT", data: "Data & AI", eng: "Engineering", biz: "Business & finance",
-  mkt: "Marketing & sales", des: "Design & media", hr: "HR & recruiting", sci: "Science & health",
+  it: "Software & IT", data: "Data & AI", eng: "Engineering", arch: "Architecture & construction", env: "Energy & environment",
+  sci: "Science & lab", health: "Health, sport & care", fin: "Finance & accounting", biz: "Business & consulting", adm: "Office & administration",
+  law: "Law & compliance", hr: "HR & recruiting", mkt: "Marketing & sales", media: "Media, languages & writing", des: "Design & photo",
+  edu: "Education & social work", hosp: "Retail, hospitality & events", log: "Logistics & purchasing", other: "Something else",
 };
 export const GERMAN = ["None", "A1", "A2", "B1", "B2", "C1", "C2 / native"];
 export const GOOD = 65;
@@ -12,19 +14,30 @@ const KIND_RULES = {
   thesis: /\bthesis\b|abschlussarbeit|masterarbeit|bachelorarbeit/,
   ws: /werkstud|working student|studentische|student (assistant|job)|hiwi\b/,
   intern: /praktik|\binternships?\b|\binterns?\b|praxissemester/,
+  side: /minijob|nebenjob|aushilf|studentenjob|ferienjob/,
   junior: /\bjunior\b|trainee|graduate|absolvent|berufseinst|\bentry\b/,
 };
 const SENIOR = /\bsenior\b|\blead\b|head of|leiter(in)?\b|team ?lead|director|principal|leitung\b|^ausbildung|umschulung|\bazubi/;
 
 const AREA_RULES = {
-  data: /\bdata|daten|\bai\b|\bki\b|machine learning|\bml\b|analytics|\bbi\b|business intelligence|kuenstliche intell|\bllm|computer vision|robotic/,
-  it: /software|develop(er|ment engineer)|entwickler|frontend|backend|full.?stack|devops|\bcloud\b|\bit\b|\bit-|informati[ck]|web|cyber|security|\bqa\b|test(er|ing|automat)|system.?admin|\bsap\b|programm|computer|digitalisier|embedded|platform/,
-  eng: /engineer(ing)?\b(?!.*(software|data|cloud|gtm|machine learning|\bai\b))|ingenieur|maschinenbau|mechani|elektro|electri|konstruktion|\bcad\b|fertigung|produktion|manufactur|energie|energy|photovolta|\bbau|construction|aircraft|automotive|qualitaet|quality|robotic|hardware|umwelt|logisti|supply chain|verfahrens|tragwerk|hochbau|tiefbau|architekt(?!ur)|techni(k|sch)/,
-  biz: /business|financ|finanz|controll|account|buchhalt|consult|berat|operations|project|projekt|strateg|founder|office|assist|\brisk|invest|audit|steuer|\btax\b|legal|recht|procurement|einkauf|prozess|process|product (manage|owner)|produktmanage|analyst|insurance|versicherung|venture|sustainab|nachhaltig|compliance/,
-  mkt: /marketing|sales|vertrieb|kundenakquise|social media|content|\bseo\b|brand|communicat|kommunikation|\bpr\b|e-?commerce|growth|campaign|influencer|customer|kunden|account (manage|execut)|\bgtm\b|event|redaktion|partnership/,
-  des: /design|\bux\b|\bui\b|video|foto|photo|grafik|graphic|creative|kreativ|medien|\bmedia\b(?<!social media)/,
-  hr: /\bhr\b|human resources|recruit|talent|people|personal(wesen|abteil|manage|entwick|refer|gewinn)|employer brand/,
-  sci: /scien(ce|tist)(?<!data scien(ce|tist))|chemi|biolog|labor\b|laboratory|medizin|medical|pharma|clinical|klinisch|health|gesund|pflege|physi[ck]|ernaehrung|biotech|life science/,
+  data: /\bdata|daten(?!schutz|erfass)|\bai\b|\bki\b|machine learning|\bml\b|analytics|\bbi\b|business intelligence|kuenstliche intell|\bllm|computer vision|robotic/,
+  it: /software|develop(er|ment engineer)|entwickler|frontend|backend|full.?stack|devops|\bcloud\b|\bit\b|\bit-|informati[ck]|\bweb|cyber|security|\bqa\b|test(er|ing|automat)|system.?admin|\bsap\b|programm|computer|digitalisier|embedded|platform/,
+  eng: /engineer(ing)?\b(?!.*(software|data|cloud|gtm|machine learning|\bai\b))|ingenieur|maschinenbau|mechani|elektro|electri|konstruktion|\bcad\b|fertigung|produktion|manufactur|aircraft|automotive|qualitaet|quality|robotic|hardware|verfahrens|techni(k|sch)/,
+  arch: /^(?!.*(software|solution|cloud|data|enterprise)).*archite[ck]t|hochbau|tiefbau|bauleit|\bbau(ing|wes|zeich|proj|tech)|tragwerk|\bbim\b|\btga\b|construction|stadtplan|immobilien|real estate|facility/,
+  env: /energie|energy|solar|photovolta|\bwind\b|windkraft|umwelt|environment|nachhaltig|sustainab|\besg\b|klima|climate|agrar|landwirt|\bforst|wasserstoff|hydrogen|recycl/,
+  sci: /scien(ce|tist)(?<!data scien(ce|tist))|chemi|biolog|biotech|\blabor(ant|\b)|laboratory|physi(k|cs)\b|physiker|forschung|\bresearch(?!.*\bux)|geolog|material(wiss|science)/,
+  health: /medizin|medical|pflege|klini[ks]|clinical|health|gesund|patient|therap|\barzt|aerzt|apothek|pharma|psycholog|fitness|\bsport|ernaehrung|nutrition/,
+  fin: /financ|finanz|controll|account(?!.*(manage|execut))|buchhalt|\baudit|steuer(?!ung)|\btax\b|invest|\brisk|insurance|versicherung|venture|\bbank|treasury|payroll|fakturier/,
+  biz: /business|consult|\bberat(er|ung)|unternehmensberat|operations|project|projekt|strateg|founder|product (manage|owner)|produktmanage|prozess|\bprocess|\bmanagement|analyst|innovation|transformation/,
+  adm: /office|assist|\bbuero|empfang|sekretar|sachbearb|verwaltung|administration|datenerfass|politi|public (sector|policy)/,
+  law: /legal|\brecht|\bjura\b|jurist|anwalt|\blaw\b|compliance|datenschutz|privacy|patent|regulator/,
+  hr: /\bhr\b|human resources|recruit|talent|people|\bpersonal(er|wes|abt|manage|entwick|refer|gewinn)|employer brand/,
+  mkt: /marketing|sales|vertrieb|kundenakquise|social media|\bseo\b|brand|e-?commerce|growth|campaign|influencer|customer|kunden|account (manage|execut)|\bgtm\b|partnership/,
+  media: /redakt|journal|editor|content|\btexter|copywrit|uebersetz|translat|lektor|video|radio|podcast|\bfilm|social media|kommunikation|communicat|\bpr\b|public relations|medien|\bmedia\b/,
+  des: /design|\bux\b|\bui\b|foto|photo|grafik|graphic|creative|kreativ/,
+  edu: /paedagog|erzieh|lehr(er|kraft)|teach|\btutor|nachhilfe|\bsozial(?!vers)|\bkita\b|kinder|jugend|\btrainer|e-?learning|education|(?<!aus)bildung/,
+  hosp: /gastro|hotel|restaurant|kellner|servicekraft|barista|\bkoch|kueche|verkaeuf|einzelhandel|retail|\bkasse|\bstore|filial|event|veranstalt|touris|\breise|travel|promot(er|ion)|\bmesse/,
+  log: /logisti|supply chain|\blager|warehouse|versand|einkauf|procurement|purchasing|fahrer|driver|chauffeur|fulfil|transport/,
 };
 
 // name: [pattern, page to start learning (optional), weight (optional)]
@@ -107,9 +120,42 @@ export const SKILLS = {
   "Video editing": [/video.?(schnitt|bearbeitung|edit|production|produktion)|premiere pro|after effects|capcut|davinci/],
   "Recruiting": [/active sourcing|bewerbermanagement|talent sourcing|recruiting(-| )?(erfahrung|tools|aktivitaet)|experience in recruiting/],
   "Lab work": [/laborerfahrung|laborarbeit|\blab (work|experience)|laboratory|\bpcr\b|hplc|zellkultur|cell culture/],
+  "Photography": [/fotografi|photography|lightroom/],
+  "Journalism": [/journalis/],
+  "Translation": [/uebersetzung|\btranslation/],
+  "Proofreading": [/lektorat|korrekturles|proofread/],
+  "Office organisation": [/terminkoordin|terminplan|reiseplan|calendar management|travel (planning|arrange)|bueroorganisation|datenpflege|data entry|dateneingabe/],
+  "Event planning": [/event.?(planung|organisation|management|planning)|veranstaltungs(planung|organisation)/],
+  "Retail / till": [/kassier|kassentaetig|cash register|retail experience|erfahrung im (verkauf|einzelhandel)/],
+  "Food service": [/servicekraft|barista|kellner|gesundheitszeugnis|erfahrung in der gastronomie/],
+  "Driving licence (B)": [/fuehrerschein|driving licen[cs]e|driver.?s licen[cs]e/],
+  "Warehouse": [/lagererfahrung|lagerlogistik|kommissionier|gabelstapler|staplerschein|forklift/],
+  "Supply chain": [/supply.chain|incoterms|bestandsmanagement|inventory management/],
+  "Purchasing": [/beschaffung|procurement|einkaufsprozess/],
+  "Contracts": [/vertragsrecht|vertragspruef|vertragsmanage|contract (law|review|management|draft)/],
+  "Data protection (GDPR)": [/dsgvo|\bgdpr\b|datenschutzrecht/, "https://gdpr-info.eu/"],
+  "Legal research": [/juristische recherche|rechtsrecherche|legal research/],
+  "BIM / Revit": [/\brevit\b|\bbim\b|archicad|allplan|vectorworks/, "https://www.autodesk.com/learn"],
+  "Tenders (HOAI, VOB)": [/\bhoai\b|\bvob\b|leistungsverzeichnis/],
+  "GIS": [/\bq?gis\b|arcgis/, "https://docs.qgis.org/latest/en/docs/training_manual/"],
+  "Sustainability (ESG)": [/\besg\b|\bcsrd\b|nachhaltigkeitsbericht|sustainability report|life.?cycle assessment|oekobilanz/],
+  "GMP / GLP": [/\bgmp\b|\bglp\b/],
+  "Clinical studies": [/klinische\w* studie|clinical (trial|stud)/],
+  "Patient care": [/patientenbetreu|pflegeerfahrung|patient care|grundpflege/],
+  "First aid": [/erste.hilfe|first.aid/],
+  "Teaching / tutoring": [/nachhilfe|unterrichtserfahrung|lehrerfahrung|tutoring|teaching experience/],
+  "Working with children": [/arbeit mit kindern|kinderbetreuung|jugendarbeit|working with children/],
+  "Scientific writing": [/wissenschaftliche\w* (schreib|arbeit)|scientific writing|literaturrecherche|literature review/],
+  "Surveys / interviews": [/umfragen\b|fragebogen|qualitative (interview|forschung|research)|user interviews/],
   "French": [/\bfrench\b|franzoesisch/],
   "Dutch": [/\bdutch\b|niederlaendisch/],
   "Spanish": [/\bspanish\b|spanisch/],
+  "Italian": [/\bitalian\b|italienisch/],
+  "Polish": [/polnisch|polish (language|speak|skills)|fluent (in )?polish/],
+  "Turkish": [/\bturkish\b|tuerkisch/],
+  "Russian": [/\brussian\b|russisch/],
+  "Arabic": [/\barabic\b|arabisch/],
+  "Chinese": [/\bmandarin\b|\bchinese\b|chinesisch/],
 };
 
 export const norm = s => String(s).normalize("NFC").toLowerCase()
@@ -129,7 +175,8 @@ export function findKinds(title, types = []) {
 
 export function findAreas(title, tags = []) {
   const found = hits(AREA_RULES, norm(title));
-  return found.length ? found : hits(AREA_RULES, norm(tags.join(" ; ")));
+  const all = found.length ? found : hits(AREA_RULES, norm(tags.join(" ; ")));
+  return all.length ? all : ["other"];
 }
 
 const LANG = String.raw`(?:deutsch(?!land)\w*|german(?!y| (?:market|compan|start|custom|econom|engin|law|tax|speaking (?:market|countr))))`;
@@ -174,11 +221,28 @@ export function score(job, me) {
   const skills = job.s.length ? sum(have) / (sum(job.s) + 1) : .3;
   const all = Math.round(55 * skills + (job.a.some(a => me.areas.has(a)) ? 30 : 0) + (short <= 0 ? 15 : short === 1 ? 7 : 0));
   const points = short > 1 ? Math.min(all, 40) : all; // skills do not help if the language is out of reach for now
-  return { job, points, have, miss: job.s.filter(s => !me.skills.has(s)), short, good: points >= GOOD && short < 2 };
+  return { job, points, have, miss: job.s.filter(s => !me.skills.has(s)), short, good: points >= GOOD && short <= 0 };
 }
 
 export const rank = (jobs, me) => jobs.filter(j => j.k.some(k => me.kinds.has(k)) && j.a.some(a => me.areas.has(a)))
   .map(j => score(j, me)).sort((x, y) => y.points - x.points || (x.job.d < y.job.d ? 1 : -1));
+
+// Jobs outside the chosen areas that already ask for two or more of the student's skills.
+export const nearby = (jobs, me) => jobs.filter(j => j.k.some(k => me.kinds.has(k)) && !j.a.some(a => me.areas.has(a)) && j.g <= me.german)
+  .map(j => score(j, { ...me, areas: new Set(j.a) })).filter(r => sum(r.have) >= 2).sort((x, y) => sum(y.have) - sum(x.have));
+
+const SEARCH = { ws: "Werkstudent", intern: "Praktikum", thesis: "Masterarbeit", side: "Minijob", junior: "Junior",
+  it: "Softwareentwicklung", data: "Data", eng: "Ingenieurwesen", arch: "Architektur", env: "Energie", sci: "Labor", health: "Gesundheit", fin: "Finance", biz: "Projektmanagement",
+  adm: "Büro", law: "Recht", hr: "HR", mkt: "Marketing", media: "Redaktion", des: "Design", edu: "Bildung", hosp: "Event", log: "Logistik" };
+
+// Search words for other job portals: type of job plus area, and type of job plus the student's most wanted skills.
+export function searchWords(me, ranked) {
+  const wanted = s => ranked.filter(r => r.have.includes(s)).length;
+  const skills = [...me.skills].filter(s => weight(s) === 1 && !/[/(]/.test(s)).sort((a, b) => wanted(b) - wanted(a)).slice(0, 3);
+  const suits = a => sum(ranked.filter(r => r.job.a.includes(a)).flatMap(r => r.have));
+  const areas = [...me.areas].filter(a => SEARCH[a]).sort((a, b) => suits(b) - suits(a)).slice(0, 2).map(a => SEARCH[a]);
+  return [...me.kinds].slice(0, 2).flatMap(k => [...areas, ...skills].map(x => `${SEARCH[k]} ${x}`)).slice(0, 8);
+}
 
 // What to learn: how many ads ask for each missing skill, and how many more jobs would become a good fit with it.
 export function advise(ranked, me) {
@@ -187,7 +251,7 @@ export function advise(ranked, me) {
   const list = Object.entries(asked).map(([skill, rs]) => ({ skill, asked: rs.length, link: SKILLS[skill][1],
     unlocks: rs.filter(r => !r.good && score(r.job, { ...me, skills: new Set(me.skills).add(skill) }).good).length }))
     .sort((x, y) => y.unlocks * 2 + y.asked - x.unlocks * 2 - x.asked);
-  const blocked = ranked.filter(r => r.short >= 2);
+  const blocked = ranked.filter(r => r.short > 0);
   return { next: list.filter(x => x.asked > 1).slice(0, 3), later: list.filter(x => x.asked === 1).slice(-6).map(x => x.skill),
     more: list.slice(0, 12).map(x => x.skill), open: open.length, german: blocked.length };
 }

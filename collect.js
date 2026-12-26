@@ -8,11 +8,12 @@ const FEED = "https://www.arbeitnow.com/api/job-board-api", DAY = 864e5, MAX_PAG
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const readJson = async (path, empty) => JSON.parse(await readFile(path, "utf8").catch(() => JSON.stringify(empty)));
 
-async function get(url, tries = 3) {
+async function get(url, tries = 5) {
   for (let i = 1; ; i++) {
     try {
       const r = await fetch(url, { headers: { "User-Agent": "JobPulse (free student project)" }, signal: AbortSignal.timeout(30_000) });
       if (r.status === 404 || r.status === 410) return null;
+      if (r.status === 429 && i < tries) { await sleep(1000 * Math.min(90, +r.headers.get("retry-after") || 20 * i)); continue; } // asked to slow down
       if (!r.ok) throw new Error(`${r.status} for ${url}`);
       return r;
     } catch (e) {
@@ -46,7 +47,7 @@ async function main() {
     const jobs = (await (await get(`${FEED}?page=${page}`)).json()).data;
     for (const j of jobs) feed.set(j.slug, j);
     if (!jobs.length || jobs.at(-1).created_at * 1000 < now - 7 * DAY) break;
-    await sleep(1000);
+    await sleep(2000);
   }
   const picked = [...feed.values()].filter(j => j.url.startsWith("https://www.arbeitnow.com/") && findKinds(j.title, j.job_types).length);
 

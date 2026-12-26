@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { test } from "node:test";
 import { deflateRawSync } from "node:zlib";
+import { toJob } from "../adzuna.js";
 import { plain, readPage, tidyCity } from "../collect.js";
 import { readCv } from "../site/cv.js";
 import { AREAS, KINDS, SKILLS } from "../site/match.js";
@@ -66,4 +67,12 @@ test("no third-party code, no inline scripts, and the page may only talk to itse
   assert.ok(!/unsafe|https?:|\*/.test(csp) && csp.includes("connect-src 'self'"));
   for (const page of ["index", "privacy"]) assert.ok(!/<script(?![^>]*\bsrc="(?!http))|\son\w+=|<style|\sstyle=/.test(await readFile(`site/${page}.html`, "utf8")), page);
   assert.ok(!/innerHTML|insertAdjacent|\beval\(|sendBeacon|XMLHttpRequest/.test(await readFile("site/app.js", "utf8") + await readFile("site/cv.js", "utf8")));
+});
+
+test("an Adzuna ad becomes a short job, and unsafe or senior ones are dropped", () => {
+  const ad = { title: "<strong>Werkstudent</strong> Data (m/w/d)", company: { display_name: "ACME" }, location: { display_name: "Berlin, Deutschland" }, created: "2026-12-24T10:00:00Z",
+    description: "Python und SQL ...", redirect_url: "https://www.adzuna.de/land/ad/1", category: { label: "IT-Stellen" } };
+  assert.deepEqual(toJob(ad), { t: "Werkstudent Data (m/w/d)", co: "ACME", c: "Berlin", u: ad.redirect_url, d: "2026-12-24", k: ["ws"], a: ["data"], s: ["Python", "SQL"], g: 0 });
+  assert.equal(toJob({ ...ad, redirect_url: "javascript:alert(1)" }), null);
+  assert.equal(toJob({ ...ad, title: "Senior Engineer" }), null);
 });

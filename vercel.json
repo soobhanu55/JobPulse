@@ -1,7 +1,7 @@
 {
   "framework": null,
   "installCommand": "",
-  "buildCommand": "",
+  "buildCommand": "node adzuna.js",
   "outputDirectory": "site",
   "headers": [{
     "source": "/(.*)",
