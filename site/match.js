@@ -219,10 +219,10 @@ const sum = list => list.reduce((n, s) => n + weight(s), 0);
 // 55 points for skills, 30 for the career area, 15 for German. The +1 keeps an ad that names one skill from scoring full marks.
 export function score(job, me) {
   const have = job.s.filter(s => me.skills.has(s)), short = job.g - me.german;
-  const skills = job.s.length ? sum(have) / (sum(job.s) + 1) : .3;
-  const all = Math.round(55 * skills + (job.a.some(a => me.areas.has(a)) ? 30 : 0) + (short <= 0 ? 15 : short === 1 ? 7 : 0));
+  const parts = [Math.round(55 * (job.s.length ? sum(have) / (sum(job.s) + 1) : .3)), job.a.some(a => me.areas.has(a)) ? 30 : 0, short <= 0 ? 15 : short === 1 ? 7 : 0];
+  const all = parts[0] + parts[1] + parts[2];
   const points = short > 1 ? Math.min(all, 40) : all; // skills do not help if the language is out of reach for now
-  return { job, points, have, miss: job.s.filter(s => !me.skills.has(s)), short, good: points >= GOOD && short <= 0 };
+  return { job, points, parts, have, miss: job.s.filter(s => !me.skills.has(s)), short, good: points >= GOOD && short <= 0 };
 }
 
 export const rank = (jobs, me) => jobs.filter(j => j.k.some(k => me.kinds.has(k)) && j.a.some(a => me.areas.has(a)))
@@ -259,4 +259,13 @@ export function advise(ranked, me) {
   const blocked = ranked.filter(r => r.short > 0);
   return { next: list.filter(x => x.asked > 1).slice(0, 3), later: list.filter(x => x.asked === 1).slice(-6).map(x => x.skill),
     more: list.slice(0, 12).map(x => x.skill), open: open.length, german: blocked.length };
+}
+
+// The career areas whose ads ask most often for these skills. Used when a student has not chosen any.
+export function suggestAreas(skills, jobs) {
+  const value = Object.keys(AREAS).filter(a => a !== "other").map(a => {
+    const ads = jobs.filter(j => j.a.includes(a) && j.s.length);
+    return [a, ads.length < 3 ? 0 : ads.reduce((n, j) => n + sum(j.s.filter(s => skills.has(s))) / (sum(j.s) + 1), 0) / Math.sqrt(ads.length + 20)];
+  }).sort((x, y) => y[1] - x[1]);
+  return new Set(value.filter(([, v], i) => i < 3 && v > 0 && v >= value[0][1] * .6).map(([a]) => a));
 }
