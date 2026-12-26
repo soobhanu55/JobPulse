@@ -4,7 +4,7 @@ import { readCv } from "./cv.js";
 const $ = id => document.getElementById(id), DAY = 864e5, PAGE = 6, KEY = "jobpulse";
 const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids.filter(k => k != null && k !== "")); return e; };
 const plural = (n, one, many = one + "s") => `${n} ${n === 1 ? one : many}`;
-const SAFE_LINK = /^https:\/\/(www\.arbeitnow\.com|[a-z0-9-]+\.jobs\.personio\.de)\//;
+const SAFE_LINK = /^https:\/\//;
 const WEEKS = ["Last 7 days", "8 to 14", "15 to 21", "22 to 30 days"], age = d => Math.round((Date.parse(new Date().toISOString().slice(0, 10)) - Date.parse(d)) / DAY), week = d => Math.min(3, Math.floor(Math.max(0, age(d)) / 7));
 const SAMPLE = "Student of Business Informatics. Skills: Python, SQL, Excel, Power BI, Git, data analysis, statistics, project management. English C1, German B1.";
 

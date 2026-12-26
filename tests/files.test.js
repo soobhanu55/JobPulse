@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { test } from "node:test";
 import { deflateRawSync } from "node:zlib";
-import { fromPersonio, merge, plain, readPage, tidyCity } from "../collect.js";
+import { fromCompany, merge, plain, readPage, tidyCity } from "../collect.js";
 import { readCv } from "../site/cv.js";
 import { AREAS, KINDS, SKILLS } from "../site/match.js";
 
@@ -46,6 +46,7 @@ test("ad text and place names are cleaned", () => {
   assert.equal(tidyCity("Köln, Nordrhein-Westfalen, Deutschland"), "Köln");
   assert.equal(tidyCity("Hub - Berlin"), "Berlin");
   assert.equal(tidyCity("Homeoffice", true), "Remote");
+  assert.equal(tidyCity("Stuttgart Schockenriedstr. 1"), "Stuttgart");
 });
 test("the real date and country are read from the ad's page", () => {
   assert.deepEqual(readPage('{"datePosted":"2026-11-04T13:15:37+01:00","addressCountry":"DE"}'), ["2026-11-04", "DE"]);
@@ -56,7 +57,7 @@ test("the published job list is complete and safe to show", async () => {
   const { jobs, updated } = JSON.parse(await readFile("site/jobs.json", "utf8"));
   assert.ok(jobs.length >= 10 && !isNaN(Date.parse(updated)));
   for (const j of jobs) {
-    assert.ok(j.t && j.co && j.ci.length && /^https:\/\/(www\.arbeitnow\.com|[a-z0-9-]+\.jobs\.personio\.de)\//.test(j.u) && /^\d{4}-\d\d-\d\d$/.test(j.d), j.u);
+    assert.ok(j.t && j.co && j.ci.length && /^https:\/\/[a-z0-9.-]+\//.test(j.u) && /^\d{4}-\d\d-\d\d$/.test(j.d), j.u);
     assert.ok(!/[<>]/.test(j.t + j.co + j.ci), j.t);
     assert.ok(j.k.length && j.k.every(k => k in KINDS) && j.a.every(a => a in AREAS) && j.s.every(s => s in SKILLS) && j.g >= 0 && j.g <= 6, j.t);
   }
@@ -71,11 +72,23 @@ test("no third-party code, no inline scripts, and the page may only talk to itse
 test("a company feed: only student jobs in Germany that are new enough", () => {
   const position = (id, name, office, date, type = "permanent") => `<position><id>${id}</id><office>${office}</office><department>IT</department><name>${name}</name><jobDescriptions><jobDescription><name>Profile</name><value><![CDATA[<p>Python and SQL. German is a plus.</p>]]></value></jobDescription></jobDescriptions><employmentType>${type}</employmentType><createdAt>${date}T10:00:00+00:00</createdAt></position>`;
   const xml = `<workzag-jobs>${position(1, "Working Student Data (m/f/d)", "Munich", "2026-12-20")}${position(2, "Working Student Data", "Vienna", "2026-12-20")}${position(3, "Working Student Data", "Berlin", "2026-10-01")}${position(4, "Senior Engineer", "Berlin", "2026-12-20")}${position(5, "Product team", "Berlin", "2026-12-20", "intern")}</workzag-jobs>`;
-  const jobs = fromPersonio("acme", "ACME", xml, "2026-11-26");
+  const jobs = fromCompany("personio", "acme", "ACME", xml, "2026-11-26");
   assert.deepEqual(jobs.map(j => [j.t, j.co, j.ci[0], j.u, j.d, j.k[0], j.g]), [["Working Student Data (m/f/d)", "ACME", "München", "https://acme.jobs.personio.de/job/1", "2026-12-20", "ws", 0], ["Product team", "ACME", "Berlin", "https://acme.jobs.personio.de/job/5", "2026-12-20", "intern", 0]]);
   assert.deepEqual(jobs[0].s.sort(), ["Python", "SQL"]);
 });
 test("the same job from two sources is shown once, with all its cities", () => {
   const a = { t: "Intern Sales (m/w/d)", co: "ACME", ci: ["Berlin"], d: "2026-12-01", u: "own" }, b = { ...a, t: "Intern Sales (m/w/d) ", co: "Acme GmbH", ci: ["Köln"], u: "feed" };
   assert.deepEqual(merge([a, b, { ...a, co: "Other" }]).map(j => [j.co, j.u, j.ci]), [["ACME", "own", ["Berlin", "Köln"]], ["Other", "own", ["Berlin"]]]);
+});
+
+test("the other hiring systems are read into the same shape", () => {
+  const text = "Python and SQL. German is a plus.", when = "2026-12-20T10:00:00Z", title = "Working Student Data";
+  const answers = {
+    greenhouse: { jobs: [{ title, location: { name: "Munich, Germany" }, absolute_url: "https://x.io/1", first_published: when, content: "&lt;p&gt;" + text }, { title, location: { name: "London" }, absolute_url: "https://x.io/2", first_published: when, content: text }] },
+    ashby: { jobs: [{ title, location: "Munich", address: { postalAddress: { addressCountry: "Germany" } }, jobUrl: "https://x.io/1", publishedAt: when, descriptionPlain: text }, { title, location: "Munich", isListed: false, jobUrl: "https://x.io/2", publishedAt: when }] },
+    lever: [{ text: title, country: "DE", categories: { location: "Munich" }, hostedUrl: "https://x.io/1", createdAt: Date.parse(when), descriptionPlain: text, lists: [] }],
+    recruitee: { offers: [{ title, city: "Munich", country_code: "DE", careers_url: "https://x.io/1", published_at: "2026-12-20 10:00:00 UTC", description: text, requirements: "" }, { title, city: "Munich", country_code: "DE", careers_url: "javascript:alert(1)", published_at: "2026-12-20 10:00:00 UTC" }] },
+  };
+  for (const [system, answer] of Object.entries(answers))
+    assert.deepEqual(fromCompany(system, "acme", "ACME", JSON.stringify(answer), "2026-11-26").map(j => [j.t, j.ci[0], j.u, j.d, j.k[0], j.s.length, j.g]), [[title, "München", "https://x.io/1", "2026-12-20", "ws", 2, 0]], system);
 });
