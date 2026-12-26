@@ -4,97 +4,76 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>JobPulse: student jobs in Germany that fit your CV</title>
-<meta name="description" content="Upload your CV and see new student jobs in Germany that fit you, what is missing and what to learn next. Free, no account, and your CV stays on your device.">
+<meta name="description" content="Drop your CV and see the student jobs in Germany that fit you, what is missing and what to learn next. Free, no account, and your CV stays on your device.">
 <meta property="og:title" content="JobPulse: student jobs in Germany that fit your CV">
-<meta property="og:description" content="New working student jobs, internships and first jobs, matched to your CV. Free, no account.">
+<meta property="og:description" content="Working student jobs, internships and thesis topics, matched to your CV. Free, no account.">
+<meta name="theme-color" content="#1b1f3b">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="preload" href="fonts/atkinson-hyperlegible-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
 <script type="module" src="app.js"></script>
 </head>
-<body>
-<header class="top">
-  <a class="logo" href="./">Job<mark>Pulse</mark></a>
-  <nav><a href="#check">Check a job ad</a><a href="privacy.html">Privacy</a></nav>
-</header>
+<body class="start">
+<a class="logo" href="./" id="home">Job<mark>Pulse</mark></a>
+<nav class="links"><button type="button" id="openCheck">Check an ad</button><button type="button" id="share">Share</button></nav>
 
-<main>
-  <section class="intro">
-    <div class="pitch">
-      <h1>New student jobs in Germany, <mark>matched to your CV</mark></h1>
-      <p>See which jobs suit you, what you are missing and what to learn next. Free, with no account.</p>
-      <p id="stock" class="quiet"></p>
+<section class="hero">
+  <h1>Student jobs that fit your CV</h1>
+  <p id="stock">Drop your CV and see what fits, what is missing and what to learn next.</p>
+</section>
+
+<form id="form" novalidate>
+  <label class="drop" id="drop">
+    <input type="file" id="file" accept=".pdf,.docx,.txt">
+    <strong id="fileName">Drop your CV here</strong>
+    <span>or choose a file: PDF, Word or text</span>
+  </label>
+  <div class="picks">
+    <details class="pick"><summary><small>Career area</small><b id="areaText">From your CV</b></summary>
+      <div class="panel"><div class="chips" id="areas"></div><button type="button" class="link" id="allAreas">Select all</button></div></details>
+    <details class="pick"><summary><small>Type of job</small><b id="kindText"></b></summary>
+      <div class="panel"><div class="chips" id="kinds"></div></div></details>
+    <label class="pick"><small>Your German</small><select id="german"></select></label>
+  </div>
+  <details class="typed" id="typed"><summary>No CV at hand? Type your skills</summary>
+    <label class="hide" for="skillsText">Your skills and tools</label>
+    <textarea id="skillsText" rows="2" maxlength="5000" placeholder="Python, Excel, social media, CAD"></textarea></details>
+  <p id="error" role="alert"></p>
+  <button class="main" id="go">Show my jobs</button>
+  <p class="private">Your CV stays on your device. <button type="button" class="link" id="sample">Try a sample CV</button></p>
+</form>
+
+<main id="app" hidden>
+  <section class="list" id="listPane" aria-label="Jobs">
+    <h2 class="hide" id="headline" tabindex="-1"></h2>
+    <div class="tabs" id="groups" role="group" aria-label="Groups of jobs"></div>
+    <div class="filters">
+      <select id="city" aria-label="Where"></select>
+      <select id="since" aria-label="Posted"><option value="">Any date</option><option value="7">Last 7 days</option><option value="14">Last 14 days</option></select>
+      <label><input type="checkbox" id="noGerman"> No German</label>
     </div>
-
-    <form id="form" novalidate>
-      <fieldset>
-        <legend>Your CV</legend>
-        <label class="drop" id="drop">
-          <input type="file" id="file" accept=".pdf,.docx,.txt">
-          <strong id="fileName">Choose a file or drop it here</strong>
-          <span>PDF, Word or text, up to 5 MB</span>
-        </label>
-        <p class="private">Your CV stays on your device. It is read in your browser and never uploaded.</p>
-        <details id="typed">
-          <summary>No CV at hand? Type your skills</summary>
-          <label for="skillsText">Your skills and tools</label>
-          <textarea id="skillsText" rows="3" maxlength="5000" placeholder="Python, Excel, social media, CAD"></textarea>
-        </details>
-      </fieldset>
-      <fieldset><legend>Career area</legend><div class="chips" id="areas"></div><button type="button" class="link" id="allAreas">Select all areas</button></fieldset>
-      <fieldset><legend>Type of job</legend><div class="chips" id="kinds"></div></fieldset>
-      <div class="row">
-        <label for="german">Your German</label>
-        <select id="german"></select>
-      </div>
-      <p id="error" class="error" role="alert"></p>
-      <div class="row actions">
-        <button class="main" id="go">Show my jobs</button>
-        <button type="button" class="link" id="sample">Try it with a sample CV</button>
-      </div>
-    </form>
+    <p id="hint"></p>
+    <ol id="list"></ol>
   </section>
-
-  <section id="results" hidden>
-    <div class="summary">
-      <h2 id="headline" tabindex="-1"></h2>
-      <p id="change" class="change"></p>
-      <p id="truth"></p>
-      <p id="note" class="quiet"></p>
-      <div class="row actions">
-        <button type="button" id="again">Upload an updated CV</button>
-        <button type="button" id="share">Share</button>
-        <label class="check"><input type="checkbox" id="remember"> Remember my skills on this device</label>
-      </div>
-    </div>
-    <aside class="learn" id="learn"></aside>
-    <div class="jobs">
-      <div class="week" id="week" role="group" aria-label="Jobs by age"></div>
-      <div class="row filters">
-        <label for="city">Where</label><select id="city"></select>
-        <label class="check"><input type="checkbox" id="noGerman"> No German needed</label>
-      </div>
-      <div id="list"></div>
-    </div>
-    <aside class="skills"><div id="skills"></div><div id="search"></div></aside>
-  </section>
-
-  <section id="check" class="paste">
-    <h2>Found a job somewhere else?</h2>
-    <p>Paste the ad and see how well it fits you. It stays on your device too.</p>
-    <label for="adTitle">Job title</label>
-    <input id="adTitle" maxlength="200" placeholder="Working Student Data Analytics">
-    <label for="adText">Text of the ad</label>
-    <textarea id="adText" rows="6" maxlength="50000"></textarea>
-    <button type="button" id="adGo">Check this job</button>
-    <div id="adResult" aria-live="polite"></div>
-  </section>
+  <section class="detail" id="job" aria-label="The job you chose" tabindex="-1"></section>
+  <aside class="extra">
+    <div class="tabs" id="tabs" role="group" aria-label="Your profile"></div>
+    <div id="learn"></div><div id="skills"></div><div id="search"></div>
+  </aside>
 </main>
 
-<footer>
-  <p>Jobs from <a href="https://www.arbeitnow.com/" rel="noopener" target="_blank">Arbeitnow</a> and from the career pages of companies and research institutes, updated every day. Ads older than 30 days are left out. A few sites, such as DLR, give no date. An older ad can already be filled, so apply to new ones first.</p>
-  <p>The score is a guide based on simple rules. It can miss things, so always read the ad. <a href="impressum.html">Impressum</a> · <a href="privacy.html">Privacy</a> · <a href="https://github.com/soobhanu55/JobPulse" rel="noopener" target="_blank">Code on GitHub</a></p>
-</footer>
+<footer><span>Jobs from company and institute career pages and <a href="https://www.arbeitnow.com/" rel="noopener" target="_blank">Arbeitnow</a>. The score is a guide, so read the ad.</span>
+  <span><a href="impressum.html">Impressum</a> <a href="privacy.html">Privacy</a> <a href="https://github.com/soobhanu55/JobPulse" rel="noopener" target="_blank">GitHub</a></span></footer>
+
+<dialog id="check">
+  <form method="dialog"><button class="close" aria-label="Close">×</button></form>
+  <h2>Found a job somewhere else?</h2>
+  <p>Paste the ad and see how well it fits you. It stays on your device.</p>
+  <label for="adTitle">Job title</label><input id="adTitle" maxlength="200" placeholder="Working Student Data Analytics">
+  <label for="adText">Text of the ad</label><textarea id="adText" rows="7" maxlength="50000"></textarea>
+  <button type="button" class="main" id="adGo">Check this job</button>
+  <div id="adResult" aria-live="polite"></div>
+</dialog>
 <noscript>JobPulse reads your CV in your browser, so it needs JavaScript.</noscript>
 </body>
 </html>

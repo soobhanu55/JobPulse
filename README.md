@@ -57,4 +57,4 @@ npm run collect    # refresh the job list
 
 [`research/`](research/) holds the analysis this project started with: what 184 German AI and data student jobs really ask for.
 
-Jobs from [Arbeitnow](https://www.arbeitnow.com/). PDF reader: [PDF.js](https://mozilla.github.io/pdf.js/) (Apache 2.0). Font: [Atkinson Hyperlegible](https://www.brailleinstitute.org/freefont/).
+Jobs from [Arbeitnow](https://www.arbeitnow.com/). PDF reader: [PDF.js](https://mozilla.github.io/pdf.js/) (Apache 2.0). Font: [Archivo](https://github.com/Omnibus-Type/Archivo).
