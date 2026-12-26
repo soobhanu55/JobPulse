@@ -49,6 +49,9 @@ test("type of job: senior jobs and apprenticeships are left out", () => {
   assert.deepEqual(findKinds("Senior Engineer", ["Entry"]), []);
   assert.deepEqual(findKinds("Ausbildung Kaufleute", ["berufseinstieg"]), []);
   assert.deepEqual(findKinds("Data Analyst", ["Student college"]), ["ws"]);
+  assert.deepEqual(findKinds("Student (f/m/x) - AR/VR Developer"), ["ws"]);
+  assert.deepEqual(findKinds("Masterthesis (f/m/x)"), ["thesis"]);
+  assert.deepEqual(findKinds("Unsolicited Application - Working student"), []);
   assert.deepEqual(findKinds("Barista (Minijob)"), ["side"]);
   assert.deepEqual(findKinds("Umschulung zum Fachinformatiker mit Praktikum"), []);
 });

@@ -2,7 +2,9 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { test } from "node:test";
 import { deflateRawSync } from "node:zlib";
-import { fromCompany, merge, plain, readPage, tidyCity } from "../collect.js";
+import { readPosting, toJob, withoutTwins } from "../careers.js";
+import { fromCompany, merge, readPage } from "../collect.js";
+import { plain, tidyCity } from "../read.js";
 import { readCv } from "../site/cv.js";
 import { AREAS, KINDS, SKILLS } from "../site/match.js";
 
@@ -57,7 +59,7 @@ test("the published job list is complete and safe to show", async () => {
   const { jobs, updated } = JSON.parse(await readFile("site/jobs.json", "utf8"));
   assert.ok(jobs.length >= 10 && !isNaN(Date.parse(updated)));
   for (const j of jobs) {
-    assert.ok(j.t && j.co && j.ci.length && /^https:\/\/[a-z0-9.-]+\//.test(j.u) && /^\d{4}-\d\d-\d\d$/.test(j.d), j.u);
+    assert.ok(j.t && j.co && j.ci.length && /^https:\/\/[a-z0-9.-]+\//.test(j.u) && /^(\d{4}-\d\d-\d\d)?$/.test(j.d), j.u);
     assert.ok(!/[<>]/.test(j.t + j.co + j.ci), j.t);
     assert.ok(j.k.length && j.k.every(k => k in KINDS) && j.a.every(a => a in AREAS) && j.s.every(s => s in SKILLS) && j.g >= 0 && j.g <= 6, j.t);
   }
@@ -91,4 +93,22 @@ test("the other hiring systems are read into the same shape", () => {
   };
   for (const [system, answer] of Object.entries(answers))
     assert.deepEqual(fromCompany(system, "acme", "ACME", JSON.stringify(answer), "2026-11-26").map(j => [j.t, j.ci[0], j.u, j.d, j.k[0], j.s.length, j.g]), [[title, "München", "https://x.io/1", "2026-12-20", "ws", 2, 0]], system);
+});
+
+test("career pages: schema.org as JSON, as page markup, and jobs abroad or too old are dropped", () => {
+  const text = `Your task is Python and SQL. ${"We work as a team. ".repeat(12)}`, site = { co: "Lab" }, old = "2026-11-26";
+  const json = (country, date) => `<script type="application/ld+json">{"@graph":[{"@type":"JobPosting","title":"Working Student Data","datePosted":"${date}","identifier":{"value":"7"},"description":"${text}","jobLocation":{"address":{"addressCountry":"${country}","addressLocality":"Hamburg"}}}]}</script>`;
+  const read = (html, s = site, url = "https://x.de/job/Stuttgart-Student/1/") => toJob(s, url, readPosting(html, url), old);
+  assert.deepEqual([read(json("DE", "2026-12-20"))].map(j => [j.t, j.ci[0], j.d, j.g, j.id, j.s.length]), [["Working Student Data", "Hamburg", "2026-12-20", 0, "7", 2]]);
+  assert.equal(read(json("US", "2026-12-20")), null);
+  assert.equal(read(json("DE", "2026-10-01")), null);
+  const markup = date => `<span itemprop="title">Working Student Data</span>${date}<span itemprop="description">${text}</span><div class="applylink">Apply in deutsch</div>`;
+  assert.equal(read(markup('<meta itemprop="streetAddress" content="Ilmenau, DE, 98693"><meta itemprop="datePosted" content="Sun Dec 06 02:00:00 UTC 2026">')).ci[0], "Ilmenau");
+  assert.equal(read(markup("")), null);
+  assert.deepEqual([read(markup(""), { co: "Lab", german: true })].map(j => [j.ci[0], j.d]), [["Stuttgart", ""]]);
+});
+
+test("a job published in German and English is shown once", () => {
+  const j = (n, gw, city = "Kiel") => ({ co: "DLR", ci: [city], gw, u: `https://jobs.dlr.de/job/x/${n}/` });
+  assert.deepEqual(withoutTwins([j(1418200533, "implied"), j(1418200633, "none"), j(1418200433, "implied", "Bonn"), j(1419999999, "implied")]).map(x => x.u.split("/").at(-2)), ["1418200633", "1418200433", "1419999999"]);
 });
