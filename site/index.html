@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>JobPulse: student jobs in Germany that fit your CV</title>
-<meta name="description" content="Upload your CV and see this week's student jobs in Germany that fit you, what is missing and what to learn next. Free, no account, and your CV stays on your device.">
+<meta name="description" content="Upload your CV and see new student jobs in Germany that fit you, what is missing and what to learn next. Free, no account, and your CV stays on your device.">
 <meta property="og:title" content="JobPulse: student jobs in Germany that fit your CV">
-<meta property="og:description" content="This week's working student jobs, internships and first jobs, matched to your CV. Free, no account.">
+<meta property="og:description" content="New working student jobs, internships and first jobs, matched to your CV. Free, no account.">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="preload" href="fonts/atkinson-hyperlegible-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
@@ -21,7 +21,7 @@
 <main>
   <section class="intro">
     <div class="pitch">
-      <h1>This week's student jobs in Germany, <mark>matched to your CV</mark></h1>
+      <h1>New student jobs in Germany, <mark>matched to your CV</mark></h1>
       <p>See which jobs suit you, what you are missing and what to learn next. Free, with no account.</p>
       <p id="stock" class="quiet"></p>
     </div>
@@ -59,7 +59,8 @@
     <div class="summary">
       <h2 id="headline" tabindex="-1"></h2>
       <p id="change" class="change"></p>
-      <p id="note"></p>
+      <p id="truth"></p>
+      <p id="note" class="quiet"></p>
       <div class="row actions">
         <button type="button" id="again">Upload an updated CV</button>
         <button type="button" id="share">Share</button>
@@ -68,10 +69,10 @@
     </div>
     <aside class="learn" id="learn"></aside>
     <div class="jobs">
-      <div class="week" id="week" role="group" aria-label="Jobs by day"></div>
+      <div class="week" id="week" role="group" aria-label="Jobs by age"></div>
       <div class="row filters">
         <label for="city">Where</label><select id="city"></select>
-        <label class="check"><input type="checkbox" id="noGerman"> English is enough</label>
+        <label class="check"><input type="checkbox" id="noGerman"> No German needed</label>
       </div>
       <div id="list"></div>
     </div>
@@ -91,7 +92,7 @@
 </main>
 
 <footer>
-  <p>Job list from <a href="https://www.arbeitnow.com/" rel="noopener" target="_blank">Arbeitnow</a>, updated every day. Only ads posted in the last 7 days are shown.</p>
+  <p>Jobs from <a href="https://www.arbeitnow.com/" rel="noopener" target="_blank">Arbeitnow</a> and from the career pages of German companies, updated every day. Only ads from the last 30 days are shown. An older ad can already be filled, so apply to new ones first.</p>
   <p>The score is a guide based on simple rules. It can miss things, so always read the ad. <a href="impressum.html">Impressum</a> · <a href="privacy.html">Privacy</a> · <a href="https://github.com/soobhanu55/JobPulse" rel="noopener" target="_blank">Code on GitHub</a></p>
 </footer>
 <noscript>JobPulse reads your CV in your browser, so it needs JavaScript.</noscript>

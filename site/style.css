@@ -17,8 +17,9 @@ a { color: var(--pen); text-underline-offset: .15em; }
 #headline:focus { outline: none; }
 .quiet { color: var(--soft); }
 .warn { color: var(--warn); }
+.english { font-weight: 700; }
 .error { color: var(--warn); font-weight: 700; }
-.error:empty, .change:empty, #note:empty { display: none; }
+.error:empty, .change:empty, #note:empty, #truth:empty { display: none; }
 
 .top, main, footer { max-width: 72rem; margin-inline: auto; padding-inline: 1.25rem; }
 .top { display: flex; justify-content: space-between; align-items: center; padding-block: 1.25rem; }
@@ -74,7 +75,7 @@ button.link { background: none; border: 0; color: var(--pen); text-decoration: u
 .learn b { font-size: 1.0625rem; }
 .skills { grid-area: skills; }
 
-.week { display: grid; grid-template-columns: repeat(7, 1fr); gap: .375rem; margin-bottom: 1.25rem; }
+.week { display: grid; grid-template-columns: repeat(4, 1fr); gap: .375rem; margin-bottom: 1.25rem; }
 .week button { display: grid; justify-items: center; align-content: end; gap: .125rem; padding: .5rem 0; border: 0; border-bottom: 3px solid var(--line); border-radius: 0; line-height: 1.2; }
 .week i { width: 60%; background: #a9b4e6; border-radius: 2px 2px 0 0; }
 .week span { color: var(--soft); font-size: .9375rem; }

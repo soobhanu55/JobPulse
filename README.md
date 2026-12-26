@@ -1,6 +1,6 @@
 # JobPulse
 
-**This week's student jobs in Germany, matched to your CV.** Upload a CV and see which jobs suit you, what is missing and what to learn next. Free, no account, and the CV never leaves your device.
+**New student jobs in Germany, matched to your CV.** Upload a CV and see which jobs suit you, what is missing and what to learn next. Free, no account, and the CV never leaves your device.
 
 **[Open JobPulse](https://jobpulse-students.vercel.app)**
 
@@ -10,20 +10,22 @@ I built this after applying to hundreds of student jobs myself. Most of the time
 
 ## What it does
 
-- Shows working student jobs, internships, theses, side jobs and first jobs in Germany **from the last 7 days only**, in 18 career areas from law to logistics
+- Shows working student jobs, internships, theses, side jobs and first jobs in Germany **from the last 30 days**, in 18 career areas from law to logistics
 - Scores each job from 0 to 100 and says why: skills you have, skills you miss, German level
 - Counts which missing skill would open the most jobs, and links to a page to start learning it
 - Compares an updated CV with the one before: "Good fits went from 3 to 9"
-- Sorts jobs into "good fits", "learn a little first" and "needs more German", and names the missing skills
+- Sorts jobs into "good fits", "learn a little first" and "with more German", and names the missing skills
 - Suggests search words for other job portals, and checks any job ad you paste
 
 ## How it works
 
 ```
-Arbeitnow job feed -> collect.js (once a day) -> site/jobs.json -> your browser <- your CV
+Arbeitnow + company feeds -> collect.js (once a day) -> site/jobs.json -> your browser <- your CV
 ```
 
 There is no server that receives data. The browser reads the CV (`site/cv.js`) and does the matching (`site/match.js`). The collector uses the same matching file, so an ad in the list and an ad you paste are read by the same rules.
+
+**Sources.** Arbeitnow's free job feed, and the public Personio job feeds of the companies in `companies.json`, where every job links to the company's own page. To add a company, add the first part of its `....jobs.personio.de` address. The collector asks slowly and stops when a site says it is enough.
 
 **Why not LinkedIn, Indeed or StepStone?** Their terms do not allow copying jobs to another site. The search words and the paste box cover them instead.
 
@@ -39,7 +41,7 @@ There is no server that receives data. The browser reads the CV (`site/cv.js`) a
 
 ## Limits
 
-- One job source, so many jobs are missing. Arbeitnow has many tech, business and marketing jobs, but few in law, teaching or science.
+- Two kinds of source, so many jobs are missing. A job that is a few weeks old may already be filled. Arbeitnow has many tech, business and marketing jobs, but few in law, teaching or science.
 - Skills and German levels are found by word rules. They miss unusual wording and sometimes count a skill the ad only mentions.
 - Scanned CVs have no text to read. You can type your skills instead.
 
