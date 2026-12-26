@@ -19,7 +19,7 @@ a { color: var(--pen); text-underline-offset: .15em; }
 .warn { color: var(--warn); }
 .english { font-weight: 700; }
 .error { color: var(--warn); font-weight: 700; }
-.error:empty, .change:empty, #note:empty { display: none; }
+.error:empty, .change:empty, #note:empty, #truth:empty { display: none; }
 
 .top, main, footer { max-width: 72rem; margin-inline: auto; padding-inline: 1.25rem; }
 .top { display: flex; justify-content: space-between; align-items: center; padding-block: 1.25rem; }

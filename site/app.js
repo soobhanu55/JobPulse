@@ -45,7 +45,7 @@ const germanText = r => r.job.gw === "none" ? "No German asked, the ad is in Eng
 
 const tags = (label, list, className) => list.length ? el("p", { className: "tags" }, `${label} `, ...list.flatMap(s => [el("span", { className }, s), " "])) : null;
 
-const verdict = r => r.good ? "Good fit" : r.short > 1 ? "For later" : r.short === 1 ? "One level away" : !r.job.s.length ? "Possible" : r.points >= 45 ? "Learn first" : "Weak fit";
+const verdict = r => r.good ? "Good fit" : r.short > 1 ? "For later" : r.short === 1 ? "One level away" : !r.miss.length ? "Possible" : r.points >= 45 ? "Learn first" : "Weak fit";
 
 const listed = a => a.length < 2 ? a.join("") : `${a.slice(0, -1).join(", ")} and ${a.at(-1)}`;
 function gap(r) { // what stands between the student and this job, in one sentence
@@ -109,6 +109,7 @@ function render() {
   showChange(good.length);
   $("note").textContent = !all.length ? "No job of this type was posted in your area this week. Our source has few jobs in some fields, so please use the search words for other portals too."
     : good.length < 5 ? "Is one of your skills missing from the list? Add it under Your skills, and the results change right away." : "";
+  $("truth").textContent = me.german < 4 ? `Most student jobs in Germany ask for German: ${jobs.filter(j => j.g > 0).length} of this week's ${jobs.length}. The jobs you can reach come first, and the others are at the end of the list.` : "";
   showLearn(tips, all);
   showSkills(tips);
 
