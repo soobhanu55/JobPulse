@@ -146,7 +146,7 @@ function render() {
     group("fits", "Good fits", "You meet the German level and most of the skills. Apply to these first.", fits),
     group("learn", "Learn a little first", "Your German is enough. These ads ask for skills you don't have yet, or name none at all.", learn),
     group("near", "Outside your areas", "You did not choose these areas, but the ads ask for skills you have.", others),
-    group("german", "Needs more German", "The first ones ask for only one level more than you have. Those can be worth a try.", german.sort((x, y) => x.short - y.short || y.points - x.points), germanOpen ?? !(fits.length + learn.length + others.length)),
+    group("german", "Needs more German", "The first ones ask for only one level more than you have. Those can be worth a try.", german.sort((x, y) => x.short - y.short || y.points - x.points), germanOpen ?? true),
     adzuna(),
   ].filter(Boolean));
   if (!$("list").children.length) $("list").append(el("p", { className: "quiet" }, "No job matches these filters."));
