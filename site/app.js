@@ -40,24 +40,24 @@ function run(skills) {
   $("results").scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
 }
 
-const germanText = r => r.job.gw === "none" ? "No German asked" : r.job.gw === "optional" ? "German is a plus, not a must"
+const germanText = r => r.job.gw === "none" ? "No German asked, the ad is in English" : r.job.gw === "optional" ? "German is a plus, not a must"
   : `${r.job.gw === "implied" ? `Ad is in German, so about ${GERMAN[r.job.g]} is likely needed` : `German ${GERMAN[r.job.g]} asked`}${r.short > 0 ? `, you have ${GERMAN[me.german]}` : ""}`;
 
 const tags = (label, list, className) => list.length ? el("p", { className: "tags" }, `${label} `, ...list.flatMap(s => [el("span", { className }, s), " "])) : null;
 
-const verdict = r => r.good ? "Good fit" : r.short > 1 ? "Needs more German" : r.short === 1 ? "One German level short" : !r.job.s.length ? "Possible" : r.points >= 45 ? "Learn first" : "Weak fit";
+const verdict = r => r.good ? "Good fit" : r.short > 1 ? "For later" : r.short === 1 ? "One level away" : !r.job.s.length ? "Possible" : r.points >= 45 ? "Learn first" : "Weak fit";
 
 const listed = a => a.length < 2 ? a.join("") : `${a.slice(0, -1).join(", ")} and ${a.at(-1)}`;
 function gap(r) { // what stands between the student and this job, in one sentence
   if (r.good || !r.miss.length) return null;
   const enough = score(r.job, { ...me, areas: new Set(r.job.a), skills: new Set([...me.skills, ...r.miss]) }).good, some = r.miss.slice(0, 4), rest = r.miss.length - some.length;
-  return el("p", { className: "warn" }, `You don't have ${rest ? `${some.join(", ")} and ${rest} more` : listed(some)} yet. ${r.short > 0 ? "German comes first here." : enough ? "With this, the job would be a good fit." : "Learning this would bring you closer."}`);
+  return el("p", { className: "warn" }, `You don't have ${rest ? `${some.join(", ")} and ${rest} more` : listed(some)} yet. ${enough ? "With this, the job would be a good fit." : "Learning this would bring you closer."}`);
 }
 
 const reasons = r => [
   tags("You have", r.have, "have"), r.good ? tags("Also asked", r.miss, "miss") : gap(r),
   r.job.s.length ? null : el("p", { className: "quiet" }, "This ad names no skills we know, so read it closely."),
-  el("p", { className: r.short > 0 ? "warn" : "quiet" }, germanText(r)),
+  el("p", { className: r.job.g ? "quiet" : "english" }, germanText(r)),
   r.job.m ? el("p", { className: "warn" }, "This ad mentions a mandatory internship. Check that your degree includes one.") : null,
 ].filter(Boolean);
 
@@ -71,6 +71,11 @@ const card = r => el("li", { className: r.good ? "job good" : "job" },
     ...reasons(r)));
 
 const moreButton = (key, total) => total > (shown[key] ?? PAGE) ? el("button", { type: "button", onclick: () => { shown[key] = (shown[key] ?? PAGE) + 2 * PAGE; render(); } }, "Show more") : null;
+
+function germanHint(list) {
+  const next = list.filter(r => r.short === 1).length;
+  return next ? `${plural(next, "job is", "jobs are")} only one level away from you, and you can try to apply. The others are a goal for later.` : "A goal for later. Every German level opens more of these.";
+}
 
 function group(key, title, hint, list, open) {
   if (!list.length) return null;
@@ -91,17 +96,19 @@ async function copy(button, text) {
 
 function showSearch(all) {
   $("search").replaceChildren(el("h2", {}, "Search other portals too"),
-    el("p", {}, "Copy a search and paste it into LinkedIn, Indeed, StepStone or your university's job board. Set the date filter to the last week."),
+    el("p", {}, `${me.german < 4 ? "These searches are in English on purpose: ads with an English title usually need less German. " : ""}Copy one and paste it into LinkedIn, Indeed, StepStone or your university's job board. Set the date filter to the last week.`),
     el("div", { className: "pills" }, ...searchWords(me, all).map(w => { const b = el("button", { type: "button", className: "add" }, w); b.onclick = () => copy(b, w); return b; })),
     el("p", {}, "Found an ad you like? ", el("a", { href: "#check" }, "Paste it here"), " to see how well it fits you."));
 }
 
 function render() {
   const all = rank(jobs, me), good = all.filter(r => r.good), tips = advise(all, me);
-  $("headline").replaceChildren(el("mark", {}, plural(good.length, "good fit")), ` among ${plural(all.length, "job")} this week`);
+  const near = nearby(jobs, me), reach = all.filter(r => !r.good && r.short <= 0 && r.points >= 45).length + near.length;
+  $("headline").replaceChildren(...(good.length ? [el("mark", {}, plural(good.length, "good fit")), reach ? ` and ${reach} more within reach this week` : " this week"]
+    : reach ? [el("mark", {}, plural(reach, "job")), " within reach this week"] : ["Nothing close this week, but here is what helps"]));
   showChange(good.length);
   $("note").textContent = !all.length ? "No job of this type was posted in your area this week. Our source has few jobs in some fields, so please use the search words for other portals too."
-    : good.length < 5 ? "Few jobs fit you fully right now. Check your skills list first, because a skill that is missing from your CV cannot count. Then look at the jobs where you only need to learn a little." : "";
+    : good.length < 5 ? "Is one of your skills missing from the list? Add it under Your skills, and the results change right away." : "";
   showLearn(tips, all);
   showSkills(tips);
 
@@ -115,7 +122,7 @@ function render() {
     return b;
   }));
 
-  const near = nearby(jobs, me), city = $("city").value, cities = [...new Set([...all, ...near].flatMap(r => r.job.ci))].sort((a, b) => a.localeCompare(b, "de"));
+  const city = $("city").value, cities = [...new Set([...all, ...near].flatMap(r => r.job.ci))].sort((a, b) => a.localeCompare(b, "de"));
   $("city").replaceChildren(el("option", { value: "" }, "Anywhere in Germany"), ...cities.map(c => el("option", {}, c)));
   $("city").value = cities.includes(city) ? city : "";
   const pass = r => (!day || r.job.d === day) && (!$("city").value || r.job.ci.includes($("city").value)) && (!$("noGerman").checked || !r.job.g);
@@ -124,7 +131,7 @@ function render() {
     group("fits", "Good fits", "You meet the German level and most of the skills. Apply to these first.", fits),
     group("learn", "Learn a little first", "Your German is enough. These ads ask for skills you don't have yet, or name none at all.", learn),
     group("near", "Outside your areas", "You did not choose these areas, but the ads ask for skills you have.", others),
-    group("german", "Needs more German", "The first ones ask for only one level more than you have. Those can be worth a try.", german.sort((x, y) => x.short - y.short || y.points - x.points), germanOpen ?? true),
+    group("german", "With more German", germanHint(german), german.sort((x, y) => x.short - y.short || y.points - x.points), germanOpen ?? !(fits.length + learn.length + others.length)),
   ].filter(Boolean));
   if (!$("list").children.length) $("list").append(el("p", { className: "quiet" }, "No job matches these filters."));
   showSearch(all);
@@ -146,7 +153,7 @@ function showLearn({ next, later, open, german }, all) {
   if (german) {
     const gainAt = level => rank(jobs, { ...me, german: level }).filter(r => r.good).length - all.filter(r => r.good).length;
     const better = [1, 2, 3, 4, 5, 6].find(level => level > me.german && gainAt(level) > 0), gain = better ? gainAt(better) : 0;
-    box.push(el("p", {}, el("b", {}, "German "), `${plural(german, "job needs", "jobs need")} more German than you have.${gain > 0 ? ` With ${GERMAN[better]} you would get ${plural(gain, "more good fit")}.` : ""}`));
+    box.push(el("p", {}, el("b", {}, "German "), gain > 0 ? `With ${GERMAN[better]} you would get ${plural(gain, "more good fit")} this week.` : `Each level opens more of the ${plural(german, "job")} that ask for German.`));
   }
   if (open >= 15 && later.length) box.push(el("p", {}, el("b", {}, "Can wait "), `${later.join(", ")}. Only one ad asks for each of these.`));
   if (open && open < 15) box.push(el("p", { className: "quiet" }, `This is based on only ${plural(open, "job")}, so take it as a hint.`));

@@ -100,6 +100,7 @@ test("jobs outside the chosen areas need two matching skills and enough German",
 
 test("search words use the chosen types, areas and skills", () => {
   const words = searchWords(me(["Python", "Excel"]), []);
-  assert.deepEqual(words, ["Werkstudent Data", "Werkstudent Python"]);
+  assert.deepEqual(words, ["Working student Data", "Working student Python"]);
+  assert.deepEqual(searchWords(me(["Python"], { german: 4 }), []), ["Werkstudent Data", "Werkstudent Python"]);
   for (const k of Object.keys(KINDS)) for (const a of Object.keys(AREAS)) assert.ok(searchWords(me([], { kinds: new Set([k]), areas: new Set([a]) }), []).every(w => !w.includes("undefined")));
 });

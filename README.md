@@ -14,7 +14,7 @@ I built this after applying to hundreds of student jobs myself. Most of the time
 - Scores each job from 0 to 100 and says why: skills you have, skills you miss, German level
 - Counts which missing skill would open the most jobs, and links to a page to start learning it
 - Compares an updated CV with the one before: "Good fits went from 3 to 9"
-- Sorts jobs into "good fits", "learn a little first" and "needs more German", and names the missing skills
+- Sorts jobs into "good fits", "learn a little first" and "with more German", and names the missing skills
 - Suggests search words for other job portals, and checks any job ad you paste
 
 ## How it works

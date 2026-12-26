@@ -17,6 +17,7 @@ a { color: var(--pen); text-underline-offset: .15em; }
 #headline:focus { outline: none; }
 .quiet { color: var(--soft); }
 .warn { color: var(--warn); }
+.english { font-weight: 700; }
 .error { color: var(--warn); font-weight: 700; }
 .error:empty, .change:empty, #note:empty { display: none; }
 
