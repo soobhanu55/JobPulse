@@ -1,5 +1,5 @@
 // Collects student jobs in Germany from the last 30 days and writes site/jobs.json.
-// Sources: Arbeitnow's free job feed, and the public job feeds of the companies in companies.json (they all use Personio).
+// Sources: Arbeitnow's free job feed, and the public job feeds of the companies in companies.json (from five hiring systems).
 // Only facts and the link to the ad are saved, never the ad text.   node collect.js
 import { readFile, writeFile } from "node:fs/promises";
 import { pathToFileURL } from "node:url";
@@ -28,7 +28,7 @@ const line = html => plain(html).replace(/\s+/g, " ").trim();
 
 const CITIES = { munich: "München", cologne: "Köln", dusseldorf: "Düsseldorf", nuremberg: "Nürnberg", frankfurt: "Frankfurt am Main", berlijn: "Berlin", hanover: "Hannover" };
 export function tidyCity(place, remote) {
-  const first = place.split(/[,;|/]| - | oder | or /).map(p => p.replace(/\(.*?\)/g, "").replace(/[^\p{L}\p{M} .-]/gu, "").replace(/\b(hub|office|hybrid|hq|remote|job|headquarters?|zentrale)\b/gi, "").trim()).find(Boolean);
+  const first = place.split(/[,;|/]| - | oder | or /).map(p => p.replace(/\(.*?\)/g, "").replace(/\s+\S*(str\.|stra(ss|ß)e).*$/i, "").replace(/[^\p{L}\p{M} .-]/gu, "").replace(/\b(hub|office|hybrid|hq|remote|job|headquarters?|zentrale)\b/gi, "").trim()).find(Boolean);
   return CITIES[norm(first ?? "")] ?? (first && !/^(germany|deutschland|homeoffice)$/i.test(first) ? first : remote ? "Remote" : "Germany");
 }
 
@@ -64,26 +64,47 @@ async function arbeitnow(oldest) {
   return fromArbeitnow(ads, seen, oldest);
 }
 
+const GERMANY = /german|deutschland|berlin|muenchen|munich|hamburg|koeln|cologne|frankfurt|stuttgart|duesseldorf|dusseldorf|leipzig|dresden|heidelberg|karlsruhe|freiburg|potsdam|nuernberg|darmstadt|ingolstadt|gilching|ottobrunn/;
 const ABROAD = /wien|vienna|austria|oesterreich|zuerich|zurich|schweiz|switzerland|london|paris|amsterdam|netherlands|madrid|barcelona|spain|lisbon|milan|italy|dublin|new york|usa|stockholm|copenhagen|denmark|warsaw|poland|prague|athens|budapest|sofia|belgrade|tallinn|india|singapore|dubai/;
-export function fromPersonio(slug, company, xml, oldest) {
-  const field = (text, name) => text.match(new RegExp(`<${name}>(?:<!\\[CDATA\\[)?([\\s\\S]*?)(?:\\]\\]>)?</${name}>`))?.[1] ?? "";
-  return (xml.match(/<position>[\s\S]*?<\/position>/g) ?? []).flatMap(p => {
-    const text = field(p, "jobDescriptions").replace(/<!\[CDATA\[|\]\]>/g, " "), head = p.replace(/<jobDescriptions>[\s\S]*<\/jobDescriptions>/, "");
-    const id = field(head, "id"), place = field(head, "office"), date = field(head, "createdAt").slice(0, 10), type = field(head, "employmentType");
-    if (!/^\d+$/.test(id) || !/^\d{4}-\d\d-\d\d$/.test(date) || date < oldest || ABROAD.test(norm(place))) return [];
-    const j = job(field(head, "name"), company, tidyCity(line(place), /remote/i.test(place)), `https://${slug}.jobs.personio.de/job/${id}`, date, /remote/i.test(place), text,
-      [type === "intern" ? "internship" : type, field(head, "seniority") === "student" ? "werkstudent" : ""], [field(head, "department")]);
-    return j.k.length ? [j] : [];
-  });
-}
+const day = value => { const d = new Date(value ?? NaN); return isNaN(d) ? "" : d.toISOString().slice(0, 10); };
+const field = (xml, name) => xml.match(new RegExp(`<${name}>(?:<!\\[CDATA\\[)?([\\s\\S]*?)(?:\\]\\]>)?</${name}>`))?.[1] ?? "";
 
-async function personio(oldest) {
-  const jobs = [];
-  for (const [slug, company] of Object.entries(await readJson("companies.json", {}))) {
-    try { jobs.push(...fromPersonio(slug, company, await (await get(`https://${slug}.jobs.personio.de/xml`, 3)).text(), oldest)); } catch (e) { console.log(e.message); }
-    await sleep(1500);
-  }
-  return jobs;
+// The public job lists of five hiring systems. Each one is turned into the same simple shape.
+export const SYSTEMS = {
+  personio: { url: c => `https://${c}.jobs.personio.de/xml`, read: (xml, c) => (xml.match(/<position>[\s\S]*?<\/position>/g) ?? []).map(p => {
+    const head = p.replace(/<jobDescriptions>[\s\S]*<\/jobDescriptions>/, ""), place = field(head, "office"), type = field(head, "employmentType");
+    return { title: field(head, "name"), place, german: !ABROAD.test(norm(place)), url: `https://${c}.jobs.personio.de/job/${field(head, "id")}`, date: field(head, "createdAt"),
+      text: field(p, "jobDescriptions").replace(/<!\[CDATA\[|\]\]>/g, " "), types: [type === "intern" ? "internship" : type, field(head, "seniority") === "student" ? "werkstudent" : ""], tags: [field(head, "department")] };
+  }) },
+  greenhouse: { url: c => `https://boards-api.greenhouse.io/v1/boards/${c}/jobs?content=true`, read: text => JSON.parse(text).jobs.map(j => (
+    { title: j.title, place: j.location?.name, url: j.absolute_url, date: j.first_published, text: j.content, tags: (j.departments ?? []).map(d => d.name) })) },
+  ashby: { url: c => `https://api.ashbyhq.com/posting-api/job-board/${c}`, read: text => JSON.parse(text).jobs.filter(j => j.isListed !== false).map(j => (
+    { title: j.title, place: j.location, german: /german|^de$/i.test(j.address?.postalAddress?.addressCountry ?? ""), url: j.jobUrl, date: j.publishedAt, text: j.descriptionPlain, types: [j.employmentType], tags: [j.department], remote: j.isRemote })) },
+  lever: { url: c => `https://api.lever.co/v0/postings/${c}?mode=json`, read: text => JSON.parse(text).map(j => (
+    { title: j.text, place: j.categories?.location, german: j.country === "DE", url: j.hostedUrl, date: j.createdAt, text: [j.descriptionPlain, ...(j.lists ?? []).map(l => `${l.text} ${l.content}`), j.additionalPlain].join("\n"),
+      types: [j.categories?.commitment], tags: [j.categories?.team] })) },
+  recruitee: { url: c => `https://${c}.recruitee.com/api/offers/`, read: text => JSON.parse(text).offers.map(j => (
+    { title: j.title, place: j.city || j.location, german: j.country_code === "DE", url: j.careers_url, date: j.published_at?.replace(" UTC", "Z").replace(" ", "T"), text: `${j.description} ${j.requirements}`, types: [j.employment_type_code], tags: [j.department], remote: j.remote })) },
+};
+
+export const fromCompany = (system, slug, company, text, oldest) => SYSTEMS[system].read(text, slug).flatMap(({ title, place, german, url, date, text, types = [], tags = [], remote }) => {
+  const words = list => list.filter(Boolean).map(String), where = line(place ?? ""), far = remote || /remote/i.test(where);
+  if (!title || !/^https:\/\//.test(url ?? "") || day(date) < oldest || !(german || GERMANY.test(norm(where)))) return [];
+  if (line(text ?? "").length < 200) return []; // some lists come without the ad text, and then we cannot tell the skills or the German level
+  const j = job(title, company, tidyCity(where, far), url, day(date), !!far, text ?? "", words(types), words(tags));
+  return j.k.length ? [j] : [];
+});
+
+// One company at a time per system, with a pause. Returns the jobs, and the companies we could not read today.
+async function companies(oldest) {
+  const jobs = [], failed = new Set();
+  await Promise.all(Object.entries(await readJson("companies.json", {})).map(async ([system, list]) => {
+    for (const [slug, company] of Object.entries(list)) {
+      try { jobs.push(...fromCompany(system, slug, company, await (await get(SYSTEMS[system].url(slug), 3)).text(), oldest)); } catch (e) { failed.add(company); console.log(`${company}: ${e.message}`); }
+      await sleep(1500);
+    }
+  }));
+  return { jobs, failed };
 }
 
 // The same job often appears in several cities or in both sources: one entry, and the company's own page wins.
@@ -101,9 +122,9 @@ export function merge(jobs) {
 
 async function main() {
   const now = Date.now(), oldest = new Date(now - DAYS * 864e5).toISOString().slice(0, 10), old = (await readJson("site/jobs.json", { jobs: [] })).jobs;
-  const [own, feed] = await Promise.all([personio(oldest), arbeitnow(oldest).catch(e => (console.log(`Arbeitnow: ${e.message}. Using the jobs we have.`), []))]);
-  // Arbeitnow's feed only holds a few days, so its earlier jobs are kept until they are 30 days old. Company feeds always hold every open job.
-  const kept = old.filter(j => j.d >= oldest && (!own.length || j.u.startsWith("https://www.arbeitnow.com/"))), list = merge([...own, ...feed, ...kept]);
+  const [{ jobs: own, failed }, feed] = await Promise.all([companies(oldest), arbeitnow(oldest).catch(e => (console.log(`Arbeitnow: ${e.message}. Using the jobs we have.`), []))]);
+  // Arbeitnow's feed only holds a few days, so its earlier jobs are kept until they are 30 days old. Company lists always hold every open job.
+  const kept = old.filter(j => j.d >= oldest && (j.u.startsWith("https://www.arbeitnow.com/") || failed.has(j.co))), list = merge([...own, ...feed, ...kept]);
   console.log(`${own.length} from company pages, ${feed.length} new or current from Arbeitnow, ${kept.length} kept: ${list.length} jobs from the last ${DAYS} days`);
   if (list.length < Math.max(10, old.length * .3)) throw new Error(`Only ${list.length} jobs (last time ${old.length}). Keeping the old list.`);
   await writeFile("site/jobs.json", JSON.stringify({ updated: new Date(now).toISOString(), jobs: list }));

@@ -208,7 +208,7 @@ export function germanInCv(text) {
 }
 
 export const readAd = (title, text, types, tags) => {
-  const [g, gw] = germanNeeded(text);
+  const [g, gw] = germanNeeded(`${title}.\n${text}`);
   return { k: findKinds(title, types), a: findAreas(title, tags), s: findSkills(`${title}\n${text}`), g, gw,
     m: /pflichtpraktik|mandatory internship|compulsory internship/.test(norm(`${title} ${text}`)) };
 };
