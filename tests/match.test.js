@@ -1,0 +1,87 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { SKILLS, advise, findAreas, findKinds, findSkills, germanInCv, germanNeeded, rank, readAd, score } from "../site/match.js";
+
+const me = (skills, more) => ({ skills: new Set(skills), areas: new Set(["data"]), kinds: new Set(["ws"]), german: 3, ...more });
+const job = (s, more) => ({ t: "x", co: "y", ci: ["Berlin"], d: "2026-12-20", k: ["ws"], a: ["data"], s, g: 0, gw: "none", ...more });
+
+test("German level asked in an ad", () => {
+  for (const [text, level, how] of [
+    ["Sehr gute Deutsch- und Englischkenntnisse in Wort und Schrift", 5, "asked"],
+    ["Fließende Deutschkenntnisse (C1) sind erforderlich", 5, "asked"],
+    ["You speak fluent English and German", 5, "asked"],
+    ["You have a strong command of German", 5, "asked"],
+    ["Dein Deutsch ist auf C2-Level", 6, "asked"],
+    ["very good English and good German (at least B2)", 4, "asked"],
+    ["Gute Deutschkenntnisse", 4, "asked"],
+    ["German B1 is enough", 3, "asked"],
+    ["Fluent English, basic German (A2)", 2, "asked"],
+    ["Deutschkenntnisse sind von Vorteil", 0, "optional"],
+    ["Sehr gute Deutschkenntnisse, Englisch von Vorteil", 5, "asked"],
+    ["Hands-on with monthly German compliance reporting for our team in Germany", 0, "none"],
+    ["Du arbeitest mit uns und unterstützt die Kollegen bei der Planung in Deutschland", 4, "implied"],
+  ]) assert.deepEqual(germanNeeded(text), [level, how], text);
+});
+
+test("German level written in a CV", () => {
+  assert.equal(germanInCv("English: C1\nGerman: B1"), 3);
+  assert.equal(germanInCv("Sprachen: Deutsch (B2), Englisch (C1)"), 4);
+  assert.equal(germanInCv("Deutsch: Muttersprache"), 6);
+  assert.equal(germanInCv("Python, SQL"), null);
+});
+
+test("skills are whole words, in English and German", () => {
+  assert.deepEqual(findSkills("Python, SQL und Docker").sort(), ["Docker", "Python", "SQL"]);
+  assert.deepEqual(findSkills("JavaScript"), ["JavaScript"]);
+  assert.deepEqual(findSkills("You will excel in our team, embedded in the office"), []);
+  assert.deepEqual(findSkills("Python, R and SQL").sort(), ["Python", "R", "SQL"]);
+  assert.deepEqual(findSkills("R&D department"), []);
+  assert.deepEqual(findSkills("Qualitätsmanagement"), ["Quality management"]);
+});
+
+test("type of job: senior jobs and apprenticeships are left out", () => {
+  assert.deepEqual(findKinds("Werkstudent (m/w/d) Marketing"), ["ws"]);
+  assert.deepEqual(findKinds("Masterarbeit/Werkstudent KI"), ["thesis", "ws"]);
+  assert.deepEqual(findKinds("Working Student to the Head of Sales"), ["ws"]);
+  assert.deepEqual(findKinds("International Sales Manager"), []);
+  assert.deepEqual(findKinds("Senior Engineer", ["Entry"]), []);
+  assert.deepEqual(findKinds("Ausbildung Kaufleute", ["berufseinstieg"]), []);
+  assert.deepEqual(findKinds("Data Analyst", ["Student college"]), ["ws"]);
+});
+
+test("career area", () => {
+  assert.deepEqual(findAreas("Werkstudent Social Media"), ["mkt"]);
+  assert.ok(findAreas("Working Student Data Engineering").includes("data"));
+  assert.deepEqual(findAreas("Werkstudent (m/w/d)", ["Marketing"]), ["mkt"]);
+});
+
+test("score: full marks need several matching skills, and too little German is never a good fit", () => {
+  assert.equal(score(job(["Python", "SQL", "Git"]), me(["Python", "SQL", "Git"])).points, 86);
+  assert.ok(score(job(["Python"]), me(["Python"])).points < 86);
+  assert.equal(score(job(["Python", "SQL"]), me([])).points, 45);
+  assert.equal(score(job(["Python", "SQL", "Git"], { g: 5 }), me(["Python", "SQL", "Git"])).good, false);
+  assert.equal(score(job(["Python", "SQL", "Git"], { g: 4 }), me(["Python", "SQL", "Git"])).good, true);
+});
+
+test("rank keeps only the chosen area and type, best first", () => {
+  const list = rank([job(["Java"]), job(["Python"]), job(["Python"], { a: ["hr"] }), job(["Python"], { k: ["intern"] })], me(["Python"]));
+  assert.deepEqual(list.map(r => r.job.s[0]), ["Python", "Java"]);
+});
+
+test("advice counts the jobs a new skill would really open", () => {
+  const jobs = [job(["Python", "Docker"]), job(["Python", "Docker"]), job(["Python", "Rust"]), job(["Docker"], { g: 6 })], mine = me(["Python"]);
+  const { next, german } = advise(rank(jobs, mine), mine);
+  assert.equal(next[0].skill, "Docker");
+  assert.equal(next[0].asked, 2);
+  const after = me(["Python", "Docker"]), good = p => rank(jobs, p).filter(r => r.good).length;
+  assert.equal(next[0].unlocks, good(after) - good(mine));
+  assert.equal(german, 1);
+});
+
+test("a very long hostile text is handled quickly", () => {
+  const start = Date.now();
+  for (const piece of ["german ", "sehr gut ", "a1 ", "video ", "deutsch, ", "data "]) readAd("x", piece.repeat(2e5 / piece.length));
+  assert.ok(Date.now() - start < 3000, `${Date.now() - start} ms`);
+});
+
+test("every learning link is https", () => Object.entries(SKILLS).forEach(([name, [, link]]) => assert.ok(!link || link.startsWith("https://"), name)));
