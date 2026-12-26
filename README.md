@@ -2,6 +2,10 @@
 
 **This week's student jobs in Germany, matched to your CV.** Upload a CV and see which jobs suit you, what is missing and what to learn next. Free, no account, and the CV never leaves your device.
 
+**[Open JobPulse](https://jobpulse-students.vercel.app)**
+
+[![JobPulse showing jobs with a score, matching skills and what to learn next](docs/screenshot.png)](https://jobpulse-students.vercel.app)
+
 I built this after applying to hundreds of student jobs myself. Most of the time went into finding out, ad by ad, whether I could apply at all.
 
 ## What it does

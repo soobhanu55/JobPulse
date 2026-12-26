@@ -4,3 +4,4 @@ data
 .github
 *.md
 seen.json
+docs
