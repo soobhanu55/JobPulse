@@ -35,7 +35,9 @@ A practical question when you can't read hundreds of descriptions: does the titl
 
 ## Match a CV to the postings
 
-The analysis above tells you what the market asks for. `match.py` turns the same data into a tool: give it a plain-text CV and it ranks the postings, shows the German level each one requires, and lists which of the 28 tracked skills you already have and which are your gap. It reuses the content-based recommender idea from my earlier CineMatch project (TF-IDF plus cosine similarity) and the multilingual embedding model from ResumeLens (`paraphrase-multilingual-mpnet-base-v2`, local, no API key), now applied to real postings. Long postings are split into overlapping 100-word chunks before embedding, because the model only reads about 128 tokens and would otherwise ignore most of each ad.
+The analysis above tells you what the market asks for. `match.py` turns the same data into a tool: give it a CV (`.txt`, `.pdf` or `.docx`) and it ranks the postings, shows the German level each one requires, and lists which of the 28 tracked skills you already have and which are your gap. It reuses the content-based recommender idea from my earlier CineMatch project (TF-IDF plus cosine similarity) and the multilingual embedding model from ResumeLens (`paraphrase-multilingual-mpnet-base-v2`, local, no API key), now applied to real postings. Long postings are split into overlapping 100-word chunks before embedding, because the model only reads about 128 tokens and would otherwise ignore most of each ad.
+
+PDF and Word reading comes from the former ResumeLens repo. This version also reads Word tables, which many German CVs use for their layout. A scanned PDF without text is rejected with a clear message, because there is no OCR here.
 
 ```bash
 pip install -r requirements-embeddings.txt
@@ -90,4 +92,4 @@ python evaluate_matching.py   # writes matching_results.md
 
 ## Test coverage
 
-17 tests, **59% line coverage** (CI fails below 50%). The scraping and plotting scripts are not unit-tested; the matching, evaluation and rules logic is.
+20 tests, **65% line coverage** (CI fails below 50%). The scraping and plotting scripts are not unit-tested; the matching, evaluation and rules logic is.

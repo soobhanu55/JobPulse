@@ -6,7 +6,7 @@ import pandas as pd
 import pytest
 
 from evaluate_matching import evaluate, family, precision_and_rr, random_precision
-from match import Matcher, chunk_words, rrf, skills_in
+from match import Matcher, chunk_words, read_cv, rrf, skills_in
 
 
 class FakeEmbedder:
@@ -57,6 +57,47 @@ def test_skills_in_uses_word_boundaries():
     assert skills_in("Python, SQL and Docker") == {"Python", "SQL", "Docker"}
     assert "Java" not in skills_in("We use JavaScript and TypeScript")
     assert "SQL" not in skills_in("SQLAlchemy models")
+
+
+# ---- reading a CV -----------------------------------------------------------
+
+def test_read_cv_docx_reads_tables_in_order_and_merged_cells_once(tmp_path):
+    import docx
+
+    d = docx.Document()
+    d.add_paragraph("Lebenslauf")
+    t = d.add_table(rows=2, cols=2)
+    t.cell(0, 0).merge(t.cell(0, 1)).text = "Kenntnisse"
+    t.cell(1, 0).text, t.cell(1, 1).text = "Sprachen", "Python und SQL"
+    d.add_paragraph("Ausbildung")
+    d.save(tmp_path / "cv.docx")
+    text = read_cv(tmp_path / "cv.docx")
+    assert text.split("\n") == ["Lebenslauf", "Kenntnisse", "Sprachen", "Python und SQL", "Ausbildung"]
+    assert skills_in(text) == {"Python", "SQL"}
+
+
+def test_read_cv_pdf(tmp_path):
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+
+    fig = plt.figure()
+    fig.text(0.1, 0.5, "Python and Docker")
+    fig.savefig(tmp_path / "cv.pdf")
+    plt.close(fig)
+    assert skills_in(read_cv(tmp_path / "cv.pdf")) == {"Python", "Docker"}
+
+
+def test_read_cv_rejects_scans_and_unknown_formats(tmp_path):
+    from pypdf import PdfWriter
+
+    w = PdfWriter()
+    w.add_blank_page(width=200, height=200)
+    w.write(tmp_path / "scan.pdf")
+    with pytest.raises(ValueError, match="OCR"):
+        read_cv(tmp_path / "scan.pdf")
+    with pytest.raises(ValueError, match="unsupported"):
+        read_cv(tmp_path / "cv.odt")
 
 
 # ---- matcher ---------------------------------------------------------------

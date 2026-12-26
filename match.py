@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import argparse
 import re
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
@@ -31,6 +32,38 @@ def chunk_words(text: str, size: int = 100, overlap: int = 20) -> list[str]:
         return [" ".join(words)]
     step = size - overlap
     return [" ".join(words[i:i + size]) for i in range(0, len(words) - overlap, step)]
+
+
+def read_cv(path: str) -> str:
+    """Text of a .txt, .pdf or .docx CV. German CVs often sit in Word tables, so table cells are read too."""
+    kind = Path(path).suffix.lower()
+    if kind == ".txt":
+        text = Path(path).read_text(encoding="utf-8")
+    elif kind == ".pdf":
+        from pypdf import PdfReader
+
+        text = "\n".join(page.extract_text() or "" for page in PdfReader(path).pages)
+    elif kind == ".docx":
+        from docx import Document
+        from docx.table import Table
+
+        def lines(container):  # paragraphs and tables in document order
+            for block in container.iter_inner_content():
+                if isinstance(block, Table):
+                    seen = set()  # a merged cell is listed once per column it spans
+                    for cell in (c for row in block.rows for c in row.cells):
+                        if cell._tc not in seen:
+                            seen.add(cell._tc)
+                            yield from lines(cell)
+                else:
+                    yield block.text
+
+        text = "\n".join(lines(Document(path)))
+    else:
+        raise ValueError(f"unsupported CV format {kind!r}, use .txt, .pdf or .docx")
+    if not text.strip():
+        raise ValueError(f"no text found in {path} (a scanned PDF needs OCR first)")
+    return text
 
 
 def rrf(score_lists: list[np.ndarray]) -> np.ndarray:
@@ -116,7 +149,7 @@ class Matcher:
 
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("cv", help="path to a plain-text CV")
+    ap.add_argument("cv", help="path to a CV (.txt, .pdf or .docx)")
     ap.add_argument("--method", choices=["tfidf", "embedding", "hybrid"], default="embedding")
     ap.add_argument("--k", type=int, default=10)
     ap.add_argument("--max-german", choices=GERMAN_ORDER, default=None)
@@ -124,7 +157,7 @@ def main() -> None:
 
     postings, _ = load_relevant()
     postings = postings[~postings.title.str.contains(r"duales studium|ausbildung", case=False, regex=True)]  # degree programmes, not jobs
-    cv_text = open(args.cv, encoding="utf-8").read()
+    cv_text = read_cv(args.cv)
     top = Matcher(postings).rank(cv_text, args.method, args.k, args.max_german)
     for i, r in top.iterrows():
         print(f"{i + 1:>2}. {r.title}  [{r.city}]  score={r.score:.3f}  german={r.german}")
