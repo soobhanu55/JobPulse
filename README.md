@@ -25,8 +25,6 @@ Arbeitnow job feed -> collect.js (once a day) -> site/jobs.json -> your browser 
 
 There is no server that receives data. The browser reads the CV (`site/cv.js`) and does the matching (`site/match.js`). The collector uses the same matching file, so an ad in the list and an ad you paste are read by the same rules.
 
-**Adzuna (optional second source).** When `ADZUNA_ID` and `ADZUNA_KEY` are set on Vercel, `adzuna.js` fetches this week's student jobs each time the site is built. Adzuna only sends a short piece of each ad, so these jobs are listed without a score and stay out of the advice. The file is not saved in git.
-
 **Why not LinkedIn, Indeed or StepStone?** Their terms do not allow copying jobs to another site. The search words and the paste box cover them instead.
 
 **Dates.** The feed shows an old ad as new when it is imported again. In a sample of 12 student jobs, 5 were up to 7 weeks old. The collector therefore checks the real date on each ad's own page and drops the old ones.
@@ -41,7 +39,7 @@ There is no server that receives data. The browser reads the CV (`site/cv.js`) a
 
 ## Limits
 
-- Few job sources, so many jobs are missing. Arbeitnow has many tech, business and marketing jobs, but few in law, teaching or science.
+- One job source, so many jobs are missing. Arbeitnow has many tech, business and marketing jobs, but few in law, teaching or science.
 - Skills and German levels are found by word rules. They miss unusual wording and sometimes count a skill the ad only mentions.
 - Scanned CVs have no text to read. You can type your skills instead.
 

@@ -88,8 +88,6 @@ button.link { background: none; border: 0; color: var(--pen); text-decoration: u
 .group > .quiet { margin: .25rem 0 1rem; }
 .count { color: var(--soft); font-weight: 400; }
 summary h3 { color: var(--ink); }
-.adzuna { display: grid; place-items: center; width: 116px; height: 30px; align-self: start; font-weight: 700; color: var(--ink); border: 1.5px solid var(--line); border-radius: 6px; text-decoration: none; }
-.job.short { grid-template-columns: 116px minmax(0, 1fr); }
 .job { display: grid; grid-template-columns: 5.25rem minmax(0, 1fr); gap: 1.25rem; padding-block: 1.5rem; border-top: 1px solid var(--line); }
 .job > div:last-child { display: grid; gap: .375rem; }
 .job h4 { overflow-wrap: anywhere; }
@@ -125,7 +123,7 @@ noscript { display: block; padding: 1.25rem; font-weight: 700; }
   #results { grid-template-columns: minmax(0, 1fr); grid-template-areas: "sum" "learn" "jobs" "skills"; grid-template-rows: none; }
 }
 @media (max-width: 34rem) {
-  .job, .job.short { grid-template-columns: minmax(0, 1fr); gap: .5rem; }
+  .job { grid-template-columns: minmax(0, 1fr); gap: .5rem; }
   .score { display: flex; align-items: center; gap: .625rem; }
   .score b { font-size: 1.5rem; }
 }

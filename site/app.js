@@ -6,7 +6,7 @@ const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.crea
 const plural = (n, one, many = one + "s") => `${n} ${n === 1 ? one : many}`;
 const SAMPLE = "Student of Business Informatics. Skills: Python, SQL, Excel, Power BI, Git, data analysis, statistics, project management. English C1, German B1.";
 
-let jobs = [], extra = [], me = null, before = null, added = new Set(), cvText = "", day = "", shown = {}, germanOpen = null; // added: skills the student ticked by hand
+let jobs = [], me = null, before = null, added = new Set(), cvText = "", day = "", shown = {}, germanOpen = null; // added: skills the student ticked by hand
 
 const chips = (box, options) => box.append(...Object.entries(options).map(([value, text]) =>
   el("label", { className: "chip" }, el("input", { type: "checkbox", value }), el("span", {}, text))));
@@ -17,19 +17,10 @@ const store = { // some browsers block storage, and the site must work without i
   save(value) { try { value ? localStorage.setItem(KEY, JSON.stringify(value)) : localStorage.removeItem(KEY); } catch { /* not remembered */ } },
 };
 
-async function loadExtra(oldest) { // Adzuna only sends a short piece of each ad, so these jobs stay out of the scores and the advice
-  try {
-    const known = new Set(jobs.map(j => `${j.co}|${j.t}`.toLowerCase()));
-    extra = (await (await fetch("adzuna.json")).json()).filter(j => j.d > oldest && /^https:\/\/www\.adzuna\.de\//.test(j.u) && !known.has(`${j.co}|${j.t}`.toLowerCase()));
-  } catch { extra = []; }
-  $("adzunaCredit").hidden = !extra.length;
-}
-
 async function loadJobs() {
   const { updated, jobs: all } = await (await fetch("jobs.json")).json();
   const oldest = new Date(Date.now() - 7 * DAY).toISOString().slice(0, 10);
   jobs = all.filter(j => j.d > oldest && j.u.startsWith("https://www.arbeitnow.com/"));
-  await loadExtra(oldest);
   $("stock").textContent = `${plural(jobs.length, "job")} posted in the last 7 days. Updated ${new Date(updated).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" })}.`;
 }
 
@@ -91,19 +82,6 @@ function group(key, title, hint, list, open) {
   return box;
 }
 
-function adzuna() {
-  if (day || $("city").value || $("noGerman").checked) return null; // the short texts do not tell us enough to filter
-  const list = extra.filter(j => j.k.some(k => me.kinds.has(k)) && j.a.some(a => me.areas.has(a)) && j.g <= me.german)
-    .map(j => ({ j, have: j.s.filter(s => me.skills.has(s)) })).sort((x, y) => y.have.length - x.have.length || (x.j.d < y.j.d ? 1 : -1));
-  return list.length ? el("section", { className: "group" }, el("h3", {}, "More jobs from Adzuna"),
-    el("p", { className: "quiet" }, "We only get a short piece of these ads, so there is no score. Open the ad to check the skills and the German level."),
-    el("ol", {}, ...list.slice(0, shown.adzuna ?? PAGE).map(({ j, have }) => el("li", { className: "job short" },
-      el("a", { className: "adzuna", href: "https://www.adzuna.de", target: "_blank", rel: "noopener noreferrer" }, "Adzuna"),
-      el("div", {}, el("h4", {}, el("a", { href: j.u, target: "_blank", rel: "noopener noreferrer" }, j.t)),
-        el("p", { className: "meta" }, [j.co, j.c, j.k.map(k => KINDS[k]).join(", "), `posted ${ago(j.d)}`].filter(Boolean).join(" · ")), ...[tags("You have", have, "have")].filter(Boolean))))),
-    ...[moreButton("adzuna", list.length)].filter(Boolean)) : null;
-}
-
 async function copy(button, text) {
   try { await navigator.clipboard.writeText(text); } catch { return; }
   const label = button.textContent;
@@ -122,7 +100,7 @@ function render() {
   const all = rank(jobs, me), good = all.filter(r => r.good), tips = advise(all, me);
   $("headline").replaceChildren(el("mark", {}, plural(good.length, "good fit")), ` among ${plural(all.length, "job")} this week`);
   showChange(good.length);
-  $("note").textContent = !all.length ? "No job of this type was posted in your area this week. Try another area or type of job, or come back in a few days."
+  $("note").textContent = !all.length ? "No job of this type was posted in your area this week. Our source has few jobs in some fields, so please use the search words for other portals too."
     : good.length < 5 ? "Few jobs fit you fully right now. Check your skills list first, because a skill that is missing from your CV cannot count. Then look at the jobs where you only need to learn a little." : "";
   showLearn(tips, all);
   showSkills(tips);
@@ -147,7 +125,6 @@ function render() {
     group("learn", "Learn a little first", "Your German is enough. These ads ask for skills you don't have yet, or name none at all.", learn),
     group("near", "Outside your areas", "You did not choose these areas, but the ads ask for skills you have.", others),
     group("german", "Needs more German", "The first ones ask for only one level more than you have. Those can be worth a try.", german.sort((x, y) => x.short - y.short || y.points - x.points), germanOpen ?? true),
-    adzuna(),
   ].filter(Boolean));
   if (!$("list").children.length) $("list").append(el("p", { className: "quiet" }, "No job matches these filters."));
   showSearch(all);

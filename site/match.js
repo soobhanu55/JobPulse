@@ -17,7 +17,7 @@ const KIND_RULES = {
   side: /minijob|nebenjob|aushilf|studentenjob|ferienjob/,
   junior: /\bjunior\b|trainee|graduate|absolvent|berufseinst|\bentry\b/,
 };
-const SENIOR = /\bsenior\b|\blead\b|head of|leiter(in)?\b|team ?lead|director|principal|leitung\b|^ausbildung|umschulung|\bazubi/;
+const SENIOR = /\bsenior\b|\blead\b|head of|leiter(in)?\b|team ?lead|director|principal|leitung\b/;
 
 const AREA_RULES = {
   data: /\bdata|daten(?!schutz|erfass)|\bai\b|\bki\b|machine learning|\bml\b|analytics|\bbi\b|business intelligence|kuenstliche intell|\bllm|computer vision|robotic/,
@@ -168,6 +168,7 @@ export const findSkills = text => hits(SKILLS, norm(text));
 
 export function findKinds(title, types = []) {
   const t = norm(title), found = hits(KIND_RULES, t);
+  if (/umschulung|^ausbildung|\bazubi/.test(t)) return [];
   if (found.length) return SENIOR.test(t) && !/ws|intern|thesis/.test(found) ? [] : found;
   const byType = hits(KIND_RULES, norm(types.join(" ; ").replace(/student college/i, "werkstudent").replace(/\bstudent\b/i, "werkstudent")));
   return SENIOR.test(t) ? [] : byType.slice(0, 1);
