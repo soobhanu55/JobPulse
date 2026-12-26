@@ -1,12 +1,12 @@
-import { AREAS, GERMAN, KINDS, SKILLS, advise, findSkills, germanInCv, rank, readAd, score } from "./match.js";
+import { AREAS, GERMAN, KINDS, SKILLS, advise, findSkills, germanInCv, nearby, rank, readAd, score, searchWords } from "./match.js";
 import { readCv } from "./cv.js";
 
-const $ = id => document.getElementById(id), DAY = 864e5, PAGE = 12, KEY = "jobpulse";
+const $ = id => document.getElementById(id), DAY = 864e5, PAGE = 6, KEY = "jobpulse";
 const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids.filter(k => k != null && k !== "")); return e; };
 const plural = (n, one, many = one + "s") => `${n} ${n === 1 ? one : many}`;
 const SAMPLE = "Student of Business Informatics. Skills: Python, SQL, Excel, Power BI, Git, data analysis, statistics, project management. English C1, German B1.";
 
-let jobs = [], me = null, before = null, added = new Set(), cvText = "", day = "", shown = PAGE; // added: skills the student ticked by hand
+let jobs = [], me = null, before = null, added = new Set(), cvText = "", day = "", shown = {}, germanOpen = null; // added: skills the student ticked by hand
 
 const chips = (box, options) => box.append(...Object.entries(options).map(([value, text]) =>
   el("label", { className: "chip" }, el("input", { type: "checkbox", value }), el("span", {}, text))));
@@ -33,7 +33,7 @@ function run(skills) {
   fail("");
   before = me;
   me = next;
-  day = ""; $("city").value = ""; $("fits").checked = false;
+  day = ""; shown = {}; germanOpen = null; $("city").value = ""; $("noGerman").checked = false;
   render();
   $("results").hidden = false;
   $("headline").focus({ preventScroll: true });
@@ -45,10 +45,17 @@ const germanText = r => r.job.gw === "none" ? "No German asked" : r.job.gw === "
 
 const tags = (label, list, className) => list.length ? el("p", { className: "tags" }, `${label} `, ...list.flatMap(s => [el("span", { className }, s), " "])) : null;
 
-const verdict = r => r.good ? "Good fit" : r.short > 1 ? "Needs more German" : r.points >= 45 ? "Possible" : "Weak fit";
+const verdict = r => r.good ? "Good fit" : r.short > 1 ? "Needs more German" : r.short === 1 ? "One German level short" : !r.job.s.length ? "Possible" : r.points >= 45 ? "Learn first" : "Weak fit";
+
+const listed = a => a.length < 2 ? a.join("") : `${a.slice(0, -1).join(", ")} and ${a.at(-1)}`;
+function gap(r) { // what stands between the student and this job, in one sentence
+  if (r.good || !r.miss.length) return null;
+  const enough = score(r.job, { ...me, areas: new Set(r.job.a), skills: new Set([...me.skills, ...r.miss]) }).good, some = r.miss.slice(0, 4), rest = r.miss.length - some.length;
+  return el("p", { className: "warn" }, `You don't have ${rest ? `${some.join(", ")} and ${rest} more` : listed(some)} yet. ${r.short > 0 ? "German comes first here." : enough ? "With this, the job would be a good fit." : "Learning this would bring you closer."}`);
+}
 
 const reasons = r => [
-  tags("You have", r.have, "have"), tags("Missing", r.miss, "miss"),
+  tags("You have", r.have, "have"), r.good ? tags("Also asked", r.miss, "miss") : gap(r),
   r.job.s.length ? null : el("p", { className: "quiet" }, "This ad names no skills we know, so read it closely."),
   el("p", { className: r.short > 0 ? "warn" : "quiet" }, germanText(r)),
   r.job.m ? el("p", { className: "warn" }, "This ad mentions a mandatory internship. Check that your degree includes one.") : null,
@@ -59,16 +66,42 @@ const ago = d => { const n = Math.round((Date.parse(new Date().toISOString().sli
 const card = r => el("li", { className: r.good ? "job good" : "job" },
   el("div", { className: "score" }, el("b", {}, r.points), el("span", {}, verdict(r))),
   el("div", {},
-    el("h3", {}, el("a", { href: r.job.u, target: "_blank", rel: "noopener noreferrer" }, r.job.t)),
+    el("h4", {}, el("a", { href: r.job.u, target: "_blank", rel: "noopener noreferrer" }, r.job.t)),
     el("p", { className: "meta" }, [r.job.co, r.job.ci.slice(0, 3).join(", "), r.job.k.map(k => KINDS[k]).join(", "), `posted ${ago(r.job.d)}`].join(" · ")),
     ...reasons(r)));
+
+const moreButton = (key, total) => total > (shown[key] ?? PAGE) ? el("button", { type: "button", onclick: () => { shown[key] = (shown[key] ?? PAGE) + 2 * PAGE; render(); } }, "Show more") : null;
+
+function group(key, title, hint, list, open) {
+  if (!list.length) return null;
+  const head = el("h3", {}, `${title} `, el("span", { className: "count" }, list.length));
+  const body = [el("p", { className: "quiet" }, hint), el("ol", {}, ...list.slice(0, shown[key] ?? PAGE).map(card)), moreButton(key, list.length)].filter(Boolean);
+  if (open === undefined) return el("section", { className: "group" }, head, ...body);
+  const box = el("details", { className: "group", open }, el("summary", {}, head), ...body);
+  box.ontoggle = () => { germanOpen = box.open; };
+  return box;
+}
+
+async function copy(button, text) {
+  try { await navigator.clipboard.writeText(text); } catch { return; }
+  const label = button.textContent;
+  button.textContent = "Copied";
+  setTimeout(() => { button.textContent = label; }, 1500);
+}
+
+function showSearch(all) {
+  $("search").replaceChildren(el("h2", {}, "Search other portals too"),
+    el("p", {}, "Copy a search and paste it into LinkedIn, Indeed, StepStone or your university's job board. Set the date filter to the last week."),
+    el("div", { className: "pills" }, ...searchWords(me, all).map(w => { const b = el("button", { type: "button", className: "add" }, w); b.onclick = () => copy(b, w); return b; })),
+    el("p", {}, "Found an ad you like? ", el("a", { href: "#check" }, "Paste it here"), " to see how well it fits you."));
+}
 
 function render() {
   const all = rank(jobs, me), good = all.filter(r => r.good), tips = advise(all, me);
   $("headline").replaceChildren(el("mark", {}, plural(good.length, "good fit")), ` among ${plural(all.length, "job")} this week`);
   showChange(good.length);
-  $("note").textContent = !all.length ? "No job of this type was posted in your area this week. Try another area or type of job, or come back in a few days."
-    : good.length < 5 ? "Few jobs fit your profile right now. Check your skills list first: a skill that is missing from your CV cannot count." : "";
+  $("note").textContent = !all.length ? "No job of this type was posted in your area this week. Our source has few jobs in some fields, so please use the search words for other portals too."
+    : good.length < 5 ? "Few jobs fit you fully right now. Check your skills list first, because a skill that is missing from your CV cannot count. Then look at the jobs where you only need to learn a little." : "";
   showLearn(tips, all);
   showSkills(tips);
 
@@ -77,17 +110,24 @@ function render() {
   $("week").replaceChildren(...days.map(d => {
     const n = all.filter(r => r.job.d === d).length, bar = el("i");
     bar.style.height = `${Math.round(n / most * 36) + 2}px`;
-    const b = el("button", { type: "button", onclick: () => { day = day === d ? "" : d; shown = PAGE; render(); } }, bar, el("b", {}, n), el("span", {}, new Date(d).toLocaleDateString("en-GB", { weekday: "short" })));
+    const b = el("button", { type: "button", onclick: () => { day = day === d ? "" : d; shown = {}; render(); } }, bar, el("b", {}, n), el("span", {}, new Date(d).toLocaleDateString("en-GB", { weekday: "short" })));
     b.setAttribute("aria-pressed", day === d);
     return b;
   }));
 
-  const city = $("city").value, cities = [...new Set(all.flatMap(r => r.job.ci))].sort((a, b) => a.localeCompare(b, "de"));
+  const near = nearby(jobs, me), city = $("city").value, cities = [...new Set([...all, ...near].flatMap(r => r.job.ci))].sort((a, b) => a.localeCompare(b, "de"));
   $("city").replaceChildren(el("option", { value: "" }, "Anywhere in Germany"), ...cities.map(c => el("option", {}, c)));
   $("city").value = cities.includes(city) ? city : "";
-  const list = all.filter(r => (!day || r.job.d === day) && (!$("city").value || r.job.ci.includes($("city").value)) && (!$("fits").checked || r.good));
-  $("list").replaceChildren(...list.slice(0, shown).map(card), ...(list.length || !all.length ? [] : [el("li", { className: "quiet" }, "No job matches these filters.")]));
-  $("more").hidden = list.length <= shown;
+  const pass = r => (!day || r.job.d === day) && (!$("city").value || r.job.ci.includes($("city").value)) && (!$("noGerman").checked || !r.job.g);
+  const list = all.filter(pass), learn = list.filter(r => !r.good && r.short <= 0), german = list.filter(r => r.short > 0), fits = list.filter(r => r.good), others = near.filter(pass);
+  $("list").replaceChildren(...[
+    group("fits", "Good fits", "You meet the German level and most of the skills. Apply to these first.", fits),
+    group("learn", "Learn a little first", "Your German is enough. These ads ask for skills you don't have yet, or name none at all.", learn),
+    group("near", "Outside your areas", "You did not choose these areas, but the ads ask for skills you have.", others),
+    group("german", "Needs more German", "The first ones ask for only one level more than you have. Those can be worth a try.", german.sort((x, y) => x.short - y.short || y.points - x.points), germanOpen ?? true),
+  ].filter(Boolean));
+  if (!$("list").children.length) $("list").append(el("p", { className: "quiet" }, "No job matches these filters."));
+  showSearch(all);
   if ($("remember").checked) store.save({ skills: [...me.skills], areas: [...me.areas], kinds: [...me.kinds], german: me.german });
 }
 
@@ -106,7 +146,7 @@ function showLearn({ next, later, open, german }, all) {
   if (german) {
     const gainAt = level => rank(jobs, { ...me, german: level }).filter(r => r.good).length - all.filter(r => r.good).length;
     const better = [1, 2, 3, 4, 5, 6].find(level => level > me.german && gainAt(level) > 0), gain = better ? gainAt(better) : 0;
-    box.push(el("p", {}, el("b", {}, "German "), `${plural(german, "job needs", "jobs need")} clearly more German than you have.${gain > 0 ? ` With ${GERMAN[better]} you would get ${plural(gain, "more good fit")}.` : ""}`));
+    box.push(el("p", {}, el("b", {}, "German "), `${plural(german, "job needs", "jobs need")} more German than you have.${gain > 0 ? ` With ${GERMAN[better]} you would get ${plural(gain, "more good fit")}.` : ""}`));
   }
   if (open >= 15 && later.length) box.push(el("p", {}, el("b", {}, "Can wait "), `${later.join(", ")}. Only one ad asks for each of these.`));
   if (open && open < 15) box.push(el("p", { className: "quiet" }, `This is based on only ${plural(open, "job")}, so take it as a hint.`));
@@ -157,31 +197,29 @@ for (const type of ["dragover", "dragleave", "drop"]) $("drop").addEventListener
 });
 $("sample").onclick = () => {
   $("german").value = germanInCv(SAMPLE);
-  tick($("areas"), new Set(["data", "biz"])); tick($("kinds"), new Set(["ws", "intern"]));
+  tick($("areas"), new Set(["data", "biz", "fin"])); tick($("kinds"), new Set(["ws", "intern"]));
   run(new Set(findSkills(SAMPLE)));
 };
 $("again").onclick = () => { $("form").scrollIntoView(); $("file").click(); };
-$("more").onclick = () => { shown += PAGE; render(); };
-$("city").onchange = $("fits").onchange = () => { shown = PAGE; render(); };
+$("city").onchange = $("noGerman").onchange = () => { shown = {}; render(); };
 $("remember").onchange = e => { store.save(null); if (e.target.checked) render(); };
 $("share").onclick = async () => {
   const all = rank(jobs, me), text = `${all.filter(r => r.good).length} student jobs from this week fit my profile.${advise(all, me).next[0] ? ` What I should learn next: ${advise(all, me).next[0].skill}.` : ""} Check yours, it is free:`, url = location.origin + location.pathname;
   try {
     if (navigator.share) return await navigator.share({ text, url });
-    await navigator.clipboard.writeText(`${text} ${url}`);
-    $("share").textContent = "Copied";
-    setTimeout(() => { $("share").textContent = "Share"; }, 2000);
+    await copy($("share"), `${text} ${url}`);
   } catch { /* closed by the student */ }
 };
 $("adGo").onclick = () => {
   const title = $("adTitle").value, text = $("adText").value, out = $("adResult");
   if (!me) return out.replaceChildren(el("p", { className: "error" }, "Please add your CV at the top first, so we know your skills."));
   if (text.trim().length < 100) return out.replaceChildren(el("p", { className: "error" }, "Please paste the full text of the ad."));
-  const job = readAd(title, text), known = job.a.length > 0, r = score(known ? job : { ...job, a: [...me.areas] }, me);
+  const job = readAd(title, text), known = job.a[0] !== "other", r = score(known ? job : { ...job, a: [...me.areas] }, me);
   out.replaceChildren(el("p", { className: "big" }, el("b", {}, r.points), ` ${verdict(r)}`), ...reasons(r),
     known && !job.a.some(a => me.areas.has(a)) ? el("p", { className: "warn" }, `This looks like ${job.a.map(a => AREAS[a]).join(", ")}, which you did not choose.`) : "");
 };
 
+$("allAreas").onclick = () => { const boxes = [...$("areas").querySelectorAll("input")], on = !boxes.every(b => b.checked); boxes.forEach(b => { b.checked = on; }); };
 chips($("areas"), AREAS); chips($("kinds"), KINDS);
 $("german").append(...GERMAN.map((text, value) => el("option", { value }, text)));
 try {

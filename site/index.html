@@ -41,7 +41,7 @@
           <textarea id="skillsText" rows="3" maxlength="5000" placeholder="Python, Excel, social media, CAD"></textarea>
         </details>
       </fieldset>
-      <fieldset><legend>Career area</legend><div class="chips" id="areas"></div></fieldset>
+      <fieldset><legend>Career area</legend><div class="chips" id="areas"></div><button type="button" class="link" id="allAreas">Select all areas</button></fieldset>
       <fieldset><legend>Type of job</legend><div class="chips" id="kinds"></div></fieldset>
       <div class="row">
         <label for="german">Your German</label>
@@ -71,12 +71,11 @@
       <div class="week" id="week" role="group" aria-label="Jobs by day"></div>
       <div class="row filters">
         <label for="city">Where</label><select id="city"></select>
-        <label class="check"><input type="checkbox" id="fits"> Good fits only</label>
+        <label class="check"><input type="checkbox" id="noGerman"> English is enough</label>
       </div>
-      <ol id="list"></ol>
-      <button type="button" id="more">Show more jobs</button>
+      <div id="list"></div>
     </div>
-    <aside class="skills" id="skills"></aside>
+    <aside class="skills"><div id="skills"></div><div id="search"></div></aside>
   </section>
 
   <section id="check" class="paste">

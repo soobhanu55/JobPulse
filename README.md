@@ -10,11 +10,12 @@ I built this after applying to hundreds of student jobs myself. Most of the time
 
 ## What it does
 
-- Shows working student jobs, internships, theses and first jobs in Germany **from the last 7 days only**
+- Shows working student jobs, internships, theses, side jobs and first jobs in Germany **from the last 7 days only**, in 18 career areas from law to logistics
 - Scores each job from 0 to 100 and says why: skills you have, skills you miss, German level
 - Counts which missing skill would open the most jobs, and links to a page to start learning it
 - Compares an updated CV with the one before: "Good fits went from 3 to 9"
-- Checks any job ad you paste
+- Sorts jobs into "good fits", "learn a little first" and "needs more German", and names the missing skills
+- Suggests search words for other job portals, and checks any job ad you paste
 
 ## How it works
 
@@ -24,9 +25,11 @@ Arbeitnow job feed -> collect.js (once a day) -> site/jobs.json -> your browser 
 
 There is no server that receives data. The browser reads the CV (`site/cv.js`) and does the matching (`site/match.js`). The collector uses the same matching file, so an ad in the list and an ad you paste are read by the same rules.
 
+**Why not LinkedIn, Indeed or StepStone?** Their terms do not allow copying jobs to another site. The search words and the paste box cover them instead.
+
 **Dates.** The feed shows an old ad as new when it is imported again. In a sample of 12 student jobs, 5 were up to 7 weeks old. The collector therefore checks the real date on each ad's own page and drops the old ones.
 
-**Score.** 55 points for skills, 30 for the career area, 15 for German. If a job needs German two or more levels above yours, it is capped at 40. I chose these weights by hand. They have not been tested against real hiring results.
+**Score.** 55 points for skills, 30 for the career area, 15 for German. A job that needs more German than you have is never a good fit, and two or more levels above yours caps it at 40. I chose these weights by hand. They have not been tested against real hiring results.
 
 ## Privacy and security
 
@@ -36,7 +39,7 @@ There is no server that receives data. The browser reads the CV (`site/cv.js`) a
 
 ## Limits
 
-- One job source, so many jobs are missing.
+- One job source, so many jobs are missing. Arbeitnow has many tech, business and marketing jobs, but few in law, teaching or science.
 - Skills and German levels are found by word rules. They miss unusual wording and sometimes count a skill the ad only mentions.
 - Scanned CVs have no text to read. You can type your skills instead.
 
