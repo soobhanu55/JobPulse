@@ -90,6 +90,7 @@ export const SYSTEMS = {
 export const fromCompany = (system, slug, company, text, oldest) => SYSTEMS[system].read(text, slug).flatMap(({ title, place, german, url, date, text, types = [], tags = [], remote }) => {
   const words = list => list.filter(Boolean).map(String), where = line(place ?? ""), far = remote || /remote/i.test(where);
   if (!title || !/^https:\/\//.test(url ?? "") || day(date) < oldest || !(german || GERMANY.test(norm(where)))) return [];
+  if (line(text ?? "").length < 200) return []; // some lists come without the ad text, and then we cannot tell the skills or the German level
   const j = job(title, company, tidyCity(where, far), url, day(date), !!far, text ?? "", words(types), words(tags));
   return j.k.length ? [j] : [];
 });

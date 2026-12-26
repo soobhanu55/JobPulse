@@ -23,6 +23,8 @@ test("German level asked in an ad", () => {
   ]) assert.deepEqual(germanNeeded(text), [level, how], text);
 });
 
+test("German asked only in the title counts too", () => assert.equal(readAd("Junior Specialist (d/f/m) - German Speaking", "You help our customers with the setup and work with the team.").g, 4));
+
 test("German level written in a CV", () => {
   assert.equal(germanInCv("English: C1\nGerman: B1"), 3);
   assert.equal(germanInCv("Sprachen: Deutsch (B2), Englisch (C1)"), 4);

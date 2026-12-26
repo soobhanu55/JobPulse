@@ -70,8 +70,8 @@ test("no third-party code, no inline scripts, and the page may only talk to itse
 });
 
 test("a company feed: only student jobs in Germany that are new enough", () => {
-  const position = (id, name, office, date, type = "permanent") => `<position><id>${id}</id><office>${office}</office><department>IT</department><name>${name}</name><jobDescriptions><jobDescription><name>Profile</name><value><![CDATA[<p>Python and SQL. German is a plus.</p>]]></value></jobDescription></jobDescriptions><employmentType>${type}</employmentType><createdAt>${date}T10:00:00+00:00</createdAt></position>`;
-  const xml = `<workzag-jobs>${position(1, "Working Student Data (m/f/d)", "Munich", "2026-12-20")}${position(2, "Working Student Data", "Vienna", "2026-12-20")}${position(3, "Working Student Data", "Berlin", "2026-10-01")}${position(4, "Senior Engineer", "Berlin", "2026-12-20")}${position(5, "Product team", "Berlin", "2026-12-20", "intern")}</workzag-jobs>`;
+  const position = (id, name, office, date, type = "permanent") => `<position><id>${id}</id><office>${office}</office><department>IT</department><name>${name}</name><jobDescriptions><jobDescription><name>Profile</name><value><![CDATA[<p>Python and SQL. German is a plus. ${"We work as a team. ".repeat(12)}</p>]]></value></jobDescription></jobDescriptions><employmentType>${type}</employmentType><createdAt>${date}T10:00:00+00:00</createdAt></position>`;
+  const xml = `<workzag-jobs>${position(1, "Working Student Data (m/f/d)", "Munich", "2026-12-20")}${position(2, "Working Student Data", "Vienna", "2026-12-20")}${position(3, "Working Student Data", "Berlin", "2026-10-01")}${position(4, "Senior Engineer", "Berlin", "2026-12-20")}${position(5, "Product team", "Berlin", "2026-12-20", "intern")}${position(6, "Working Student Sales", "Berlin", "2026-12-20").replace(/<value>.*<\/value>/, "<value></value>")}</workzag-jobs>`;
   const jobs = fromCompany("personio", "acme", "ACME", xml, "2026-11-26");
   assert.deepEqual(jobs.map(j => [j.t, j.co, j.ci[0], j.u, j.d, j.k[0], j.g]), [["Working Student Data (m/f/d)", "ACME", "München", "https://acme.jobs.personio.de/job/1", "2026-12-20", "ws", 0], ["Product team", "ACME", "Berlin", "https://acme.jobs.personio.de/job/5", "2026-12-20", "intern", 0]]);
   assert.deepEqual(jobs[0].s.sort(), ["Python", "SQL"]);
@@ -82,7 +82,7 @@ test("the same job from two sources is shown once, with all its cities", () => {
 });
 
 test("the other hiring systems are read into the same shape", () => {
-  const text = "Python and SQL. German is a plus.", when = "2026-12-20T10:00:00Z", title = "Working Student Data";
+  const text = `Python and SQL. German is a plus. ${"We work as a team. ".repeat(12)}`, when = "2026-12-20T10:00:00Z", title = "Working Student Data";
   const answers = {
     greenhouse: { jobs: [{ title, location: { name: "Munich, Germany" }, absolute_url: "https://x.io/1", first_published: when, content: "&lt;p&gt;" + text }, { title, location: { name: "London" }, absolute_url: "https://x.io/2", first_published: when, content: text }] },
     ashby: { jobs: [{ title, location: "Munich", address: { postalAddress: { addressCountry: "Germany" } }, jobUrl: "https://x.io/1", publishedAt: when, descriptionPlain: text }, { title, location: "Munich", isListed: false, jobUrl: "https://x.io/2", publishedAt: when }] },
