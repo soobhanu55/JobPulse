@@ -62,6 +62,4 @@ npm run collect    # refresh the job list
 
 Jobs from [Arbeitnow](https://www.arbeitnow.com/). PDF reader: [PDF.js](https://mozilla.github.io/pdf.js/) (Apache 2.0). Font: [Archivo](https://github.com/Omnibus-Type/Archivo).
 
-## License
-
-© 2026 Bhanu Prakash. The code is under the [GNU AGPL-3.0](LICENSE): you may use and change it, but keep this copyright notice, and if you put a changed version online, offer its code to its users under the same license. The license does not cover the job ads, which belong to their publishers, or PDF.js and the Archivo font, which have their own licenses.
+© 2026 Bhanu Prakash. You are welcome to read the code and learn from it. Please ask me before you reuse it. PDF.js and the Archivo font have their own licences.
