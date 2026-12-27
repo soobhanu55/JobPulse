@@ -61,3 +61,5 @@ npm run collect    # refresh the job list
 [`research/`](research/) holds the analysis this project started with: what 184 German AI and data student jobs really ask for.
 
 Jobs from [Arbeitnow](https://www.arbeitnow.com/). PDF reader: [PDF.js](https://mozilla.github.io/pdf.js/) (Apache 2.0). Font: [Archivo](https://github.com/Omnibus-Type/Archivo).
+
+© 2026 Bhanu Prakash. You are welcome to read the code and learn from it. Please ask me before you reuse it. PDF.js and the Archivo font have their own licences.
