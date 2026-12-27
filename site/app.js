@@ -183,7 +183,7 @@ async function takeFile(file) {
   if ($("check").open) { // the CV was added from the "Check a job" window
     if (cvText && me) { me = profile(mySkills()); render(true); }
     showCheck();
-    if ($("adText").value.trim()) checkAd();
+    if ($("pasteBox").value.trim()) checkAd();
   }
 }
 function fillFrom(text) { // show the student what we found, so it can be corrected
@@ -218,11 +218,11 @@ $("share").onclick = async () => {
 // Check a pasted ad. Works before a search too, with whatever is filled in on the start page.
 function showCheck() {
   const known = (me && !me.plain ? me.skills : mySkills()).size;
-  $("adCv").replaceChildren(known ? `Compared with your ${plural(known, "skill")}. ` : "Without your CV we show what the ad asks for. ", button(known ? "Use another CV" : "Add your CV for a score", () => $("file").click(), { className: "link" }));
-  if (!$("check").open) { $("adResult").replaceChildren(); $("check").showModal(); $("adText").focus(); }
+  $("pasteCv").replaceChildren(known ? `Compared with your ${plural(known, "skill")}. ` : "Without your CV we show what the ad asks for. ", button(known ? "Use another CV" : "Add your CV for a score", () => $("file").click(), { className: "link" }));
+  if (!$("check").open) { $("pasteResult").replaceChildren(); $("check").showModal(); $("pasteBox").focus(); }
 }
 function checkAd() {
-  const text = $("adText").value.trim(), lines = text.split("\n").map(l => l.trim()).filter(Boolean), out = $("adResult");
+  const text = $("pasteBox").value.trim(), lines = text.split("\n").map(l => l.trim()).filter(Boolean), out = $("pasteResult");
   if (text.length < 80) return out.replaceChildren(el("p", {}, "Please paste the whole ad, with the description. A title alone is not enough."));
   const title = lines.slice(0, 12).find(l => l.length < 160 && readAd(l, "").k.length) ?? lines[0].slice(0, 160); // portals often put the company first
   const who = me && !me.plain ? me : profile(mySkills()), job = readAd(title, text), r = score(job, { ...who, want: null, areas: new Set(job.a) }), learn = r.miss.filter(s => SKILLS[s][1]).slice(0, 3);
@@ -235,7 +235,7 @@ function checkAd() {
   out.scrollIntoView({ block: "nearest", behavior: "smooth" });
 }
 $("openCheck").onclick = showCheck;
-$("adGo").onclick = checkAd;
+$("pasteGo").onclick = checkAd;
 
 for (const [box, options] of [[$("areas"), AREAS], [$("kinds"), KINDS]]) box.append(...Object.entries(options).map(([value, text]) => el("label", { className: "chip" }, el("input", { type: "checkbox", value }), el("span", {}, text))));
 for (const id of ["german", "english"]) $(id).append(...LEVELS.map((text, value) => el("label", { className: "chip" }, el("input", { type: "radio", name: id, value }), el("span", { title: text }, text.replace(" / native", "")))));
