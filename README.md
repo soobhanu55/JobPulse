@@ -1,6 +1,6 @@
 # JobPulse
 
-**New student jobs in Germany, matched to your CV.** Upload a CV and see which jobs suit you, what is missing and what to learn next. Free, no account, and the CV never leaves your device.
+**Student jobs in Germany, from many sites in one place.** Type a job or pick a field and see about 1,000 current ads. Add your CV if you like, and see which jobs suit you, what is missing and what to learn next. Free, no account, and the CV never leaves your device.
 
 **[Open JobPulse](https://jobpulse-students.vercel.app)**
 
@@ -11,9 +11,10 @@ I built this after applying to hundreds of student jobs myself. Most of the time
 ## What it does
 
 - Shows working student jobs, internships, theses, side jobs and first jobs in Germany **from the last 30 days**, in 18 career areas from law to logistics
-- Scores each job from 0 to 100 and says why: skills you have, skills you miss, German level
+- With a CV, scores each job from 0 to 100 and says why: skills you have, skills you miss, German and English level
 - Counts which missing skill would open the most jobs, and links to a page to start learning it
 - Compares an updated CV with the one before: "Good fits went from 3 to 9"
+- Works without a CV: every search shows the matching jobs, and a CV adds the scores
 - Finds jobs for a typed wish such as "cybersecurity" or "lab work", or for chosen fields
 - Checks German and English, so students who speak only one of them see what they can do
 - Sorts jobs into "good fit", "learn a little first", "other fields" and "more language needed", and names the missing skills
@@ -37,13 +38,13 @@ There is no server that receives data. The browser reads the CV (`site/cv.js`) a
 
 ## Privacy and security
 
-- The CV is not uploaded or stored. Only if you tick "Remember", your browser keeps your skills, areas, job types and German level.
+- The CV is not uploaded or stored. Only if you tick "Remember", your browser keeps your skills, areas, job types, language levels and the job you typed.
 - The security policy in `vercel.json` stops the page from connecting to any other site.
 - No cookies, no tracking, no files from other companies. The PDF reader and the font are part of this repo.
 
 ## Limits
 
-- Two kinds of source, so many jobs are missing. A job that is a few weeks old may already be filled. Arbeitnow has many tech, business and marketing jobs, but few in law, teaching or science.
+- Only the sources above, so many jobs are missing. A job that is a few weeks old may already be filled. Arbeitnow has many tech, business and marketing jobs, but few in law, teaching or science.
 - Skills and German levels are found by word rules. They miss unusual wording and sometimes count a skill the ad only mentions.
 - Scanned CVs have no text to read. You can type your skills instead.
 
