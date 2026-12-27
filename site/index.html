@@ -60,12 +60,12 @@
 <footer><span>Jobs from company and institute career pages and <a href="https://www.arbeitnow.com/" rel="noopener" target="_blank">Arbeitnow</a>. The score is a guide, so read the ad.</span>
   <span><a href="impressum.html">Impressum</a> <a href="privacy.html">Privacy</a> <a href="https://github.com/soobhanu55/JobPulse" rel="noopener" target="_blank">GitHub</a></span></footer>
 
-<dialog id="check">
+<dialog id="check" aria-labelledby="checkTitle">
   <form method="dialog"><button class="close" aria-label="Close">×</button></form>
-  <h2>Found a job somewhere else?</h2>
-  <p>Paste the ad and see how well it fits you. It stays on your device.</p>
-  <label for="adTitle">Job title</label><input id="adTitle" maxlength="200" placeholder="Working Student Data Analytics">
-  <label for="adText">Text of the ad</label><textarea id="adText" rows="7" maxlength="50000"></textarea>
+  <h2 id="checkTitle">Check a job you found</h2>
+  <label for="adText">Copy the whole ad, title and description, and paste it here</label>
+  <textarea id="adText" maxlength="50000" placeholder="Working Student Data Analytics (m/f/d)&#10;&#10;Your tasks: …&#10;Your profile: …"></textarea>
+  <p id="adCv"></p>
   <button type="button" class="main" id="adGo">Check this job</button>
   <div id="adResult" aria-live="polite"></div>
 </dialog>
