@@ -112,3 +112,8 @@ test("a job published in German and English is shown once", () => {
   const j = (n, gw, city = "Kiel") => ({ co: "DLR", ci: [city], gw, u: `https://jobs.dlr.de/job/x/${n}/` });
   assert.deepEqual(withoutTwins([j(1418200533, "implied"), j(1418200633, "none"), j(1418200433, "implied", "Bonn"), j(1419999999, "implied")]).map(x => x.u.split("/").at(-2)), ["1418200633", "1418200433", "1419999999"]);
 });
+
+test("no name on the page looks like an advert, because ad blockers would hide it", async () => {
+  const code = await readFile("site/index.html", "utf8") + await readFile("site/app.js", "utf8");
+  for (const [, names] of code.matchAll(/(?:id|class|className)(?:=|: ?)"([^"]+)"/g)) for (const name of names.split(/\s+/)) assert.ok(!/^(ads?|advert\w*|banner|sponsor\w*|promo\w*)([-_A-Z]|$)/.test(name), name);
+});

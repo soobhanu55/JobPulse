@@ -3,6 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="only light">
+<meta name="darkreader-lock">
 <title>JobPulse: student jobs in Germany that fit your CV</title>
 <meta name="description" content="Drop your CV and see the student jobs in Germany that fit you, what is missing and what to learn next. Free, no account, and your CV stays on your device.">
 <meta property="og:title" content="JobPulse: student jobs in Germany that fit your CV">
@@ -63,11 +65,11 @@
 <dialog id="check" aria-labelledby="checkTitle">
   <form method="dialog"><button class="close" aria-label="Close">×</button></form>
   <h2 id="checkTitle">Check a job you found</h2>
-  <label for="adText">Copy the whole ad, title and description, and paste it here</label>
-  <textarea id="adText" maxlength="50000" placeholder="Working Student Data Analytics (m/f/d)&#10;&#10;Your tasks: …&#10;Your profile: …"></textarea>
-  <p id="adCv"></p>
-  <button type="button" class="main" id="adGo">Check this job</button>
-  <div id="adResult" aria-live="polite"></div>
+  <label for="pasteBox">Copy the whole ad, title and description, and paste it here</label>
+  <textarea id="pasteBox" maxlength="50000" placeholder="Working Student Data Analytics (m/f/d)&#10;&#10;Your tasks: …&#10;Your profile: …"></textarea>
+  <p id="pasteCv"></p>
+  <button type="button" class="main" id="pasteGo">Check this job</button>
+  <div id="pasteResult" aria-live="polite"></div>
 </dialog>
 <noscript>JobPulse reads your CV in your browser, so it needs JavaScript.</noscript>
 </body>
