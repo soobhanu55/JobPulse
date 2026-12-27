@@ -7,7 +7,7 @@
 <meta name="description" content="Drop your CV and see the student jobs in Germany that fit you, what is missing and what to learn next. Free, no account, and your CV stays on your device.">
 <meta property="og:title" content="JobPulse: student jobs in Germany that fit your CV">
 <meta property="og:description" content="Working student jobs, internships and thesis topics, matched to your CV. Free, no account.">
-<meta name="theme-color" content="#1b1f3b">
+<meta name="theme-color" content="#ffe03d">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="preload" href="fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
@@ -21,23 +21,23 @@
 </header>
 
 <form id="form" novalidate>
-  <div class="hello"><h1>Student jobs that fit your CV</h1><p id="stock">See what fits you, what is missing and what to learn next.</p></div>
+  <div class="hello"><h1>Find your student job</h1><p id="stock">Type a job or pick a field, and see them all.</p></div>
   <div class="card">
-    <div class="side">
-      <fieldset><legend>Your CV</legend>
-        <label class="drop" id="drop"><input type="file" id="file" accept=".pdf,.docx,.txt"><strong id="fileName">Drop your CV here</strong><span id="found">or choose a file: PDF, Word or text</span></label>
-        <p class="note">It stays on your device. <button type="button" class="link" id="sample">Try a sample CV</button></p>
-        <details id="typed"><summary>No CV? Type your skills</summary><label class="hide" for="skillsText">Your skills and tools</label><textarea id="skillsText" rows="2" maxlength="5000" placeholder="Python, Excel, social media, CAD"></textarea></details>
-      </fieldset>
-      <fieldset><legend>Your German</legend><div class="levels" id="german"></div></fieldset>
-      <fieldset><legend>Your English</legend><div class="levels" id="english"></div></fieldset>
-    </div>
     <div class="side">
       <fieldset><legend><label for="wish">What job are you looking for?</label></legend>
         <input id="wish" maxlength="120" autocomplete="off" placeholder="Cybersecurity, AI, marketing, lab work …"></fieldset>
       <fieldset id="areaSet"><legend>Or pick your fields</legend><div class="chips" id="areas"></div></fieldset>
-      <fieldset><legend>Type of job</legend><div class="chips" id="kinds"></div></fieldset>
+      <fieldset><legend>Type of job <small>pick none to see all</small></legend><div class="chips" id="kinds"></div></fieldset>
       <div class="go"><button class="main" id="go">Show my jobs</button><p id="error" role="alert"></p></div>
+    </div>
+    <div class="side">
+      <fieldset><legend>Your CV <small>optional, for a personal score</small></legend>
+        <label class="drop" id="drop"><input type="file" id="file" accept=".pdf,.docx,.txt"><strong id="fileName">Drop your CV here</strong><span id="found">or choose a file: PDF, Word or text</span></label>
+        <p class="note">It stays on your device. <button type="button" class="link" id="sample">Try a sample CV</button></p>
+        <details id="typed"><summary>No CV? Type your skills</summary><label class="hide" for="skillsText">Your skills and tools</label><textarea id="skillsText" rows="2" maxlength="5000" placeholder="Python, Excel, social media, CAD"></textarea></details>
+      </fieldset>
+      <fieldset><legend>Your German <small>optional</small></legend><div class="levels" id="german"></div></fieldset>
+      <fieldset><legend>Your English <small>optional</small></legend><div class="levels" id="english"></div></fieldset>
     </div>
   </div>
 </form>

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { AREAS, KINDS, SKILLS, advise, englishInCv, englishNeeded, findAreas, findKinds, findSkills, germanInCv, germanNeeded, nearby, rank, readAd, score, searchWords, wanted } from "../site/match.js";
+import { AREAS, KINDS, SKILLS, advise, browse, englishInCv, englishNeeded, findAreas, findKinds, findSkills, germanInCv, germanNeeded, nearby, rank, readAd, score, searchWords, wanted } from "../site/match.js";
 
 const me = (skills, more) => ({ skills: new Set(skills), areas: new Set(["data"]), kinds: new Set(["ws"]), german: 3, english: 5, ...more });
 const job = (s, more) => ({ t: "x", co: "y", ci: ["Berlin"], d: "2026-12-20", k: ["ws"], a: ["data"], s, g: 0, gw: "none", ...more });
@@ -130,4 +130,11 @@ test("typed job wishes find the right jobs", () => {
   assert.ok(finds("Cybersecurity", "Student Assistant", { p: ["Cybersecurity"] })); assert.ok(finds("autosar", "Praktikum AUTOSAR")); assert.ok(finds("acme", "Something"));
   assert.ok(!finds("cybersecurity engineer", "Werkstudent Marketing")); assert.ok(!finds("game design unreal", "Werkstudent Marketing"));
   assert.equal(wanted("  "), null); assert.equal(wanted("student job"), null);
+});
+
+test("without a CV every matching job is listed, the wish in the title first", () => {
+  const jobs = [job(["Python"], { t: "Analyst", p: ["Cybersecurity"], d: "2026-12-26" }), job([], { t: "Werkstudent Cybersecurity", p: [], d: "2026-12-01" }), job([], { t: "Marketing", p: [], g: 6 })];
+  const open = { skills: new Set(), areas: new Set(), kinds: new Set(["ws"]), german: 6, english: 6 };
+  assert.deepEqual(browse(jobs, { ...open, want: wanted("cybersecurity") }).map(r => r.job.t), ["Werkstudent Cybersecurity", "Analyst"]);
+  assert.equal(browse(jobs, open).length, 3);
 });

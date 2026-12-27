@@ -233,6 +233,7 @@ export const TOPICS = {
   "Finance": /financ|finanz|invest|\bbank|treasury/, "Accounting and controlling": /account(ing|ant)|buchhalt|controlling|\baudit|steuerberat|tax advis/, "Consulting": /consult|unternehmensberat/, "Product management": /product (manage|owner)|produktmanage/,
   "Project management": /project manage|projektmanage|projektleit|\bpmo\b/, "Marketing": /marketing|\bseo\b|brand|campaign|kampagne/, "Social media": /social.?media|influencer|content creat/, "Sales": /\bsales\b|vertrieb|business develop/, "HR and recruiting": /\bhr\b|human resources|recruit|personal(wesen|abteil|referen|entwickl)|talent acqui/,
   "Law": /\blegal\b|jura|jurist|recht(s|sabteilung)\b|\blaw\b|compliance|datenschutz/, "Design and UX": /\bux\b|\bui\b|graphic design|grafikdesign|product design|\bdesigner/, "Journalism and media": /journalis|redaktion|editorial|videograf|podcast/, "Languages": /uebersetz|translat|linguisti|lektor/,
+  "Research": /\bresearch|forschung|wissenschaftliche/,
   "Education": /paedagog|lehramt|teaching|tutor|nachhilfe|e-?learning/, "Logistics": /logisti|supply chain|\blager|warehouse/, "Purchasing": /einkauf|procurement|purchasing|beschaffung/, "Quality": /qualitaets(manage|sicher)|quality (manage|assur|engineer)/, "Events and hospitality": /event.?manage|veranstaltung|gastro|hotel|tourism/,
 };
 const topicsIn = (title, text) => Object.keys(TOPICS).filter(k => TOPICS[k].test(title) || count(text, new RegExp(TOPICS[k].source, "g")) >= 3);
@@ -246,7 +247,7 @@ export function wanted(text) {
     return { topics, words };
   }).filter(w => w.topics.length || w.words.length);
   if (!wants.length) return null;
-  return { terms, test: job => wants.some(({ topics, words }) => {
+  return { terms, inTitle: job => wants.some(({ topics, words }) => { const t = norm(job.t); return topics.some(k => TOPICS[k].test(t)) || (words.length > 0 && words.every(w => t.includes(w))); }), test: job => wants.some(({ topics, words }) => {
     if (topics.some(k => job.p?.includes(k) || TOPICS[k].test(norm(job.t)))) return true;
     const hay = words.length && !topics.length ? norm(`${job.t} ${job.co} ${job.s.join(" ")}`) : "";
     return hay && words.every(w => hay.includes(w));
@@ -262,7 +263,7 @@ export const readAd = (title, text, types, tags) => {
 const weight = s => SKILLS[s]?.[2] ?? 1;
 const sum = list => list.reduce((n, s) => n + weight(s), 0);
 
-const suits = (job, me) => me.want ? me.want.test(job) : job.a.some(a => me.areas.has(a));
+const suits = (job, me) => me.want ? me.want.test(job) : !me.areas.size || job.a.some(a => me.areas.has(a));
 
 // 55 points for skills, 30 for the field the student wants, 15 for German and English. The +1 keeps an ad that names one skill from scoring full marks.
 export function score(job, me) {
@@ -275,6 +276,10 @@ export function score(job, me) {
 
 export const rank = (jobs, me) => jobs.filter(j => j.k.some(k => me.kinds.has(k)) && suits(j, me))
   .map(j => score(j, me)).sort((x, y) => y.points - x.points || (x.job.d < y.job.d ? 1 : -1));
+
+// Without a CV there is nothing to score: every job that matches, the wish in the title first, then the newest.
+export const browse = (jobs, me) => jobs.filter(j => j.k.some(k => me.kinds.has(k)) && suits(j, me)).map(j => score(j, me))
+  .sort((x, y) => (me.want ? me.want.inTitle(y.job) - me.want.inTitle(x.job) : 0) || y.job.d.localeCompare(x.job.d));
 
 // Jobs outside the chosen areas that already ask for two or more of the student's skills.
 export const nearby = (jobs, me) => jobs.filter(j => j.k.some(k => me.kinds.has(k)) && !suits(j, me))
