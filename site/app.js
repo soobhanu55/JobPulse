@@ -1,5 +1,6 @@
-import { AREAS, KINDS, LEVELS, SKILLS, advise, browse, englishInCv, findSkills, germanInCv, nearby, rank, readAd, score, searchWords, suggestAreas, wanted } from "./match.js";
+import { AREAS, KINDS, LEVELS, SKILLS, advise, browse, englishInCv, findSkills, germanInCv, nearby, norm, rank, readAd, score, searchWords, suggestAreas, wanted } from "./match.js";
 import { readCv } from "./cv.js";
+import { cleanTitle, cvWords, groupOf, inCv } from "./words.js";
 
 const $ = id => document.getElementById(id), DAY = 864e5, PAGE = 20, KEY = "jobpulse", SAFE_LINK = /^https:\/\//;
 const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids.filter(k => k != null && k !== "")); return e; };
@@ -81,7 +82,7 @@ const card = r => el("li", { className: me.plain ? "plain" : r.good ? "good" : r
   el("div", { className: "body" }, el("p", { className: "who" }, el("b", {}, r.job.co), ` · ${[r.job.ci.slice(0, 3).join(", "), r.job.k.map(k => KINDS[k]).join(", "), posted(r.job.d)].join(" · ")} `, fresh(r)),
     el("h2", {}, el("a", { href: r.job.u, target: "_blank", rel: "noopener noreferrer" }, r.job.t)),
     ...(me.plain ? [chips("Asks for", r.job.s, "miss"), el("p", { className: "lang" }, languages(r))] : facts(r))),
-  el("div", { className: "right" }, me.plain ? "" : bars(r), open(r)));
+  el("div", { className: "right" }, me.plain ? "" : bars(r), open(r), button("Words for your CV", () => showWords(r.job), { className: "link" })));
 
 function render(first) {
   const all = me.plain ? browse(jobs, me) : rank(jobs, me), near = me.plain ? [] : nearby(jobs, me), tips = advise(all, me), names = me.plain ? PLAIN : GROUPS;
@@ -231,8 +232,27 @@ function checkAd() {
   out.replaceChildren(...[el("h3", {}, title), ...(who.plain ? [chips("Asks for", job.s, "miss", 14)] : [el("div", { className: r.good ? "good" : r.short > 0 ? "far" : "near" }, scoreBox(r)), el("p", { className: "strong" }, result), chips("You have", r.have, "have", 14), chips(r.good ? "Also asked" : "Missing", r.miss, "miss", 14)]),
     el("p", { className: "lang" }, languages(r, who)), el("p", {}, [job.k.map(k => KINDS[k]).join(", "), job.a[0] !== "other" && job.a.map(a => AREAS[a]).join(", ")].filter(Boolean).join(" · ")),
     job.m && el("p", {}, "It mentions a mandatory internship. Check that your degree includes one."),
-    !who.plain && learn.length && el("p", {}, "Start learning: ", ...learn.flatMap((s, i) => [i ? ", " : "", el("a", { href: SKILLS[s][1], target: "_blank", rel: "noopener noreferrer" }, s)]))].filter(Boolean));
+    !who.plain && learn.length && el("p", {}, "Start learning: ", ...learn.flatMap((s, i) => [i ? ", " : "", el("a", { href: SKILLS[s][1], target: "_blank", rel: "noopener noreferrer" }, s)])),
+    el("details", {}, el("summary", {}, "Words for your CV"), el("div", { className: "words" }, ...wordList(title, cvWords(title, text))))].filter(Boolean));
   out.scrollIntoView({ block: "nearest", behavior: "smooth" });
+}
+// The words of one ad, to use in a CV for it. With a CV, it also shows which of them are already there.
+const PARTS = { skill: "Skills", task: "Tasks and topics", study: "Fields of study", way: "How you work" };
+function wordList(title, words) {
+  const cv = norm(cvText), there = cvText ? words.filter(w => inCv(cv, w)) : [], rest = words.filter(w => !there.includes(w)), name = cleanTitle(title);
+  const known = cvText ? rest.filter(w => { const s = findSkills(w); return s.length && s.every(x => mySkills().has(x)); }) : []; // "Datenanalyse" for a CV that says "data analysis"
+  const mark = w => there.includes(w) ? "✓ " : known.includes(w) ? "≈ " : "", tag = w => el("span", { className: mark(w) ? "have" : "miss" }, mark(w) + w);
+  return [el("p", { className: "strong" }, "Job title"), el("p", {}, name),
+    ...Object.entries(PARTS).flatMap(([group, label]) => { const list = words.filter(w => groupOf(w) === group); return list.length ? [el("p", { className: "strong" }, label), el("p", { className: "tags" }, ...list.map(tag))] : []; }),
+    words.length ? el("p", {}, there.length ? `✓ ${there.length} of ${plural(words.length, "word")} ${there.length === 1 ? "is" : "are"} already in your CV.` : cvText ? "None of these words is in your CV yet, at least not written like this." : "") : el("p", {}, "We found no typical CV words in this ad, so read it closely."),
+    known.length ? el("p", {}, `≈ You have ${known.length === 1 ? "this" : "these"}, but write it differently. Use the ad's word.`) : "",
+    el("p", { className: "note" }, "Only use what is true for you. An interviewer can ask about every word."),
+    rest.length ? button(there.length ? `Copy the ${plural(rest.length, "other word")}` : "Copy the words", e => copy(e.target, [...(there.length ? [] : [name]), ...rest].join("\n")), { className: "main" }) : ""].filter(Boolean);
+}
+function showWords(job) {
+  $("wordsFor").textContent = job.co;
+  $("wordsList").replaceChildren(...wordList(job.t, job.w ?? job.s));
+  $("words").showModal();
 }
 $("openCheck").onclick = showCheck;
 $("pasteGo").onclick = checkAd;

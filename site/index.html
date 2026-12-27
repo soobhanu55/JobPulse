@@ -71,6 +71,12 @@
   <button type="button" class="main" id="pasteGo">Check this job</button>
   <div id="pasteResult" aria-live="polite"></div>
 </dialog>
+<dialog id="words" aria-labelledby="wordsTitle">
+  <form method="dialog"><button class="close" aria-label="Close">×</button></form>
+  <h2 id="wordsTitle">Words for your CV</h2>
+  <p>Company: <b id="wordsFor"></b>. Recruiters and their software often look for the words of the ad, so it helps to use the same ones.</p>
+  <div id="wordsList" class="words"></div>
+</dialog>
 <noscript>JobPulse reads your CV in your browser, so it needs JavaScript.</noscript>
 </body>
 </html>

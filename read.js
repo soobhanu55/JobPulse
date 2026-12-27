@@ -1,6 +1,7 @@
 // Small helpers to ask websites politely and to turn their answers into clean text.
 import { readFile } from "node:fs/promises";
 import { norm, readAd } from "./site/match.js";
+import { cvWords } from "./site/words.js";
 
 export const sleep = ms => new Promise(r => setTimeout(r, ms));
 export const readJson = async (path, empty) => JSON.parse(await readFile(path, "utf8").catch(() => JSON.stringify(empty)));
@@ -29,7 +30,7 @@ export function tidyCity(place, remote) {
 }
 
 export const job = (title, company, city, url, date, remote, text, types, tags) =>
-  ({ t: line(title), co: line(company), ci: [city], u: url, d: date, r: remote, ...readAd(line(title), plain(text), types, tags) });
+  ({ t: line(title), co: line(company), ci: [city], u: url, d: date, r: remote, ...readAd(line(title), plain(text), types, tags), w: cvWords(line(title), plain(text)) });
 
 export const GERMANY = /german|deutschland|berlin|muenchen|munich|hamburg|koeln|cologne|frankfurt|stuttgart|duesseldorf|dusseldorf|leipzig|dresden|heidelberg|karlsruhe|freiburg|potsdam|nuernberg|darmstadt|ingolstadt|gilching|ottobrunn/;
 export const day = value => { const d = new Date(value ?? NaN); return isNaN(d) ? "" : d.toISOString().slice(0, 10); };

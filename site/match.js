@@ -122,7 +122,7 @@ export const SKILLS = {
   "Lab work": [/laborerfahrung|laborarbeit|\blab (work|experience)|laboratory|\bpcr\b|hplc|zellkultur|cell culture/],
   "Photography": [/fotografi|photography|lightroom/],
   "Journalism": [/journalis/],
-  "Translation": [/uebersetzung|\btranslation/],
+  "Translation": [/uebersetzung|\btranslations?\b/],
   "Proofreading": [/lektorat|korrekturles|proofread/],
   "Office organisation": [/terminkoordin|terminplan|reiseplan|calendar management|travel (planning|arrange)|bueroorganisation|datenpflege|data entry|dateneingabe/],
   "Event planning": [/event.?(planung|organisation|management|planning)|veranstaltungs(planung|organisation)/],
