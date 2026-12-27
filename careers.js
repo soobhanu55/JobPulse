@@ -74,16 +74,17 @@ export async function careers(oldest, old, perRun = PER_RUN) {
       const open = await site.find(site.list, oldest), before = new Set(skipped[site.co] ?? []);
       let pages = 0;
       for (const { url } of open) {
-        if (known.has(url)) { mine.push(known.get(url)); continue; }
-        if (before.has(url)) { passed.push(url); continue; }
-        if (++pages > perRun) continue;
+        const old = known.get(url), keep = () => { if (old) mine.push(old); };
+        if (old?.w) { keep(); continue; }
+        if (!old && before.has(url)) { passed.push(url); continue; }
+        if (++pages > perRun) { keep(); continue; }
         const target = site.read ? `https://jobs.infineon.com/api/pcsx/position_details?domain=infineon.com&position_id=${url.split("/").pop()}` : url;
         const text = await get(target, 3).then(r => r.text()).catch(e => { if (/does not want/.test(e.message)) throw e; return ""; });
         await sleep(1200);
-        if (!text) continue;
+        if (!text) { keep(); continue; }
         const j = toJob(site, url, site.read ? site.read(text) : readPosting(text, url), oldest);
         // DLR gives no date: a job we meet for the first time later on gets that day, the ones already open stay without a date
-        if (j) mine.push(j.d ? j : { ...j, d: first ? "" : today }); else passed.push(url);
+        if (j) mine.push(j.d ? j : { ...j, d: old ? old.d : first ? "" : today }); else passed.push(url);
       }
       console.log(`${site.co}: ${open.length} open student pages, ${Math.min(pages, perRun)} read, ${mine.length} jobs`);
     } catch (e) { failed.add(site.co); console.log(`${site.co}: ${e.message}`); }
