@@ -39,23 +39,27 @@ function view(name) {
   scrollTo(0, 0);
 }
 
-function run(skills) { // nothing is required: a wish, a field or a CV each narrow the list on their own
-  const kinds = picked($("kinds")), wish = $("wish").value.trim();
+function profile(skills) { // nothing is required: a wish, a field or a CV each narrow the list on their own
+  const kinds = picked($("kinds")), wish = $("wish").value.trim(), knows = { german: level("german"), english: level("english") }, areas = picked($("areas"));
+  return { skills, wish, areas, knows, plain: !skills.size, want: wanted(wish) ?? (wish && !areas.size ? { terms: [wish], inTitle: () => false, test: () => false } : null),
+    kinds: kinds.size ? kinds : new Set(Object.keys(KINDS)), german: +(knows.german ?? 6), english: +(knows.english ?? 6) }; // no level chosen: hide nothing
+}
+const mySkills = () => new Set([...findSkills(`${cvText}\n${$("skillsText").value}`), ...added]);
+
+function run(skills) {
   fail("");
   before = me;
-  me = { skills, wish, want: wanted(wish), areas: picked($("areas")), kinds: kinds.size ? kinds : new Set(Object.keys(KINDS)), knows: { german: level("german"), english: level("english") }, plain: !skills.size };
-  me.german = +(me.knows.german ?? 6); me.english = +(me.knows.english ?? 6); // no level chosen: hide nothing
-  if (wish && !me.want && !me.areas.size) me.want = { terms: [wish], inTitle: () => false, test: () => false };
+  me = profile(skills);
   screen("app"); view("jobs"); render(true);
   $("headline").focus({ preventScroll: true });
 }
 
 const verdict = r => r.good ? "Good fit" : r.short > 1 ? "For later" : r.short === 1 ? "One language level away" : !r.miss.length ? "Possible" : r.points >= 45 ? "Learn a little first" : "Weak fit";
 
-function languages({ job }) { // what the ad says about German and English
-  const say = (name, need, how, mine) => how === "optional" ? `${name} is a plus` : how === "none" ? (name === "German" ? "No German asked" : "")
-    : how ? `${how === "implied" ? `The ad is in ${name}, about ${LEVELS[need]} needed` : `${name} ${LEVELS[need]} asked`}${need > mine ? `, you have ${LEVELS[mine] === "None" ? "none" : LEVELS[mine]}` : ""}` : "";
-  return [say("German", job.g, job.gw, me.german), say("English", job.e, job.ew, me.english)].filter(Boolean).join(" · ");
+function languages({ job }, mine = me) { // what the ad says about German and English
+  const say = (name, need, how, have) => how === "optional" ? `${name} is a plus` : how === "none" ? (name === "German" ? "No German asked" : "")
+    : how ? `${how === "implied" ? `The ad is in ${name}, about ${LEVELS[need]} needed` : `${name} ${LEVELS[need]} asked`}${need > have ? `, you have ${LEVELS[have] === "None" ? "none" : LEVELS[have]}` : ""}` : "";
+  return [say("German", job.g, job.gw, mine.german), say("English", job.e, job.ew, mine.english)].filter(Boolean).join(" · ");
 }
 
 const chips = (label, list, className, max = 6) => list.length ? el("p", { className: "tags" }, el("span", { className: "label" }, label), ...list.slice(0, max).map(s => el("span", { className }, s)), list.length > max ? el("span", { className: "label" }, `+${list.length - max}`) : "") : "";
@@ -158,7 +162,7 @@ async function copy(b, text) {
 
 function showSearch(all) {
   $("search").replaceChildren(el("h2", {}, "Search other portals"), el("p", {}, `Click to copy, then paste into LinkedIn, Indeed, StepStone or your university's job board.${me.german < 4 ? " The words are in English because English titles usually need less German." : ""}`),
-    el("p", { className: "tags" }, ...searchWords(me, all).map(w => { const b = button(w, () => copy(b, w), { className: "add" }); return b; })), el("p", {}, "Found an ad you like? ", button("Check how well it fits you", () => $("check").showModal(), { className: "link" })));
+    el("p", { className: "tags" }, ...searchWords(me, all).map(w => { const b = button(w, () => copy(b, w), { className: "add" }); return b; })), el("p", {}, "Found an ad you like? ", button("Check how well it fits you", showCheck, { className: "link" })));
 }
 
 async function takeFile(file) {
@@ -176,6 +180,11 @@ async function takeFile(file) {
     fail(e.message);
   }
   $("file").value = ""; // so the same file can be chosen again after an edit
+  if ($("check").open) { // the CV was added from the "Check a job" window
+    if (cvText && me) { me = profile(mySkills()); render(true); }
+    showCheck();
+    if ($("adText").value.trim()) checkAd();
+  }
 }
 function fillFrom(text) { // show the student what we found, so it can be corrected
   const skills = new Set(findSkills(text)), german = germanInCv(text), english = englishInCv(text);
@@ -187,7 +196,7 @@ function fillFrom(text) { // show the student what we found, so it can be correc
 
 $("form").onsubmit = e => {
   e.preventDefault();
-  run(new Set([...findSkills(`${cvText}\n${$("skillsText").value}`), ...added]));
+  run(mySkills());
 };
 const dim = () => $("areaSet").classList.toggle("dim", !!wanted($("wish").value));
 $("wish").oninput = dim;
@@ -196,7 +205,7 @@ $("areas").onchange = () => { ownAreas = true; };
 for (const type of ["dragover", "dragleave", "drop"]) document.addEventListener(type, e => { // the whole page takes the CV
   e.preventDefault();
   $("drop").classList.toggle("over", type === "dragover");
-  if (type === "drop") { if (me) screen("start"); takeFile(e.dataTransfer.files[0]); }
+  if (type === "drop") { if (me && !$("check").open) screen("start"); takeFile(e.dataTransfer.files[0]); }
 });
 $("sample").onclick = () => { cvText = SAMPLE; $("fileName").textContent = "Sample CV"; fillFrom(SAMPLE); };
 $("edit").onclick = () => { fail(""); screen("start"); $("wish").focus({ preventScroll: true }); };
@@ -206,14 +215,27 @@ $("share").onclick = async () => {
   const url = location.origin + location.pathname, text = me && !me.plain ? `${plural(rank(jobs, me).filter(r => r.good).length, "student job")} in Germany fit my profile right now. Check yours, it is free:` : "Find student jobs in Germany that fit your CV. Free, no account:";
   try { if (navigator.share) return await navigator.share({ text, url }); await copy($("share"), `${text} ${url}`); } catch { /* closed by the student */ }
 };
-$("openCheck").onclick = () => $("check").showModal();
-$("adGo").onclick = () => {
-  const text = $("adText").value, out = $("adResult");
-  if (!me || me.plain) return out.replaceChildren(el("p", {}, "Search first and add your CV, so we can compare your skills."));
-  if (text.trim().length < 100) return out.replaceChildren(el("p", {}, "Please paste the full text of the ad."));
-  const job = readAd($("adTitle").value, text), r = score(job, { ...me, want: null, areas: new Set(job.a) });
-  out.replaceChildren(scoreBox(r), ...facts(r).filter(Boolean));
-};
+// Check a pasted ad. Works before a search too, with whatever is filled in on the start page.
+function showCheck() {
+  const known = (me && !me.plain ? me.skills : mySkills()).size;
+  $("adCv").replaceChildren(known ? `Compared with your ${plural(known, "skill")}. ` : "Without your CV we show what the ad asks for. ", button(known ? "Use another CV" : "Add your CV for a score", () => $("file").click(), { className: "link" }));
+  if (!$("check").open) { $("adResult").replaceChildren(); $("check").showModal(); $("adText").focus(); }
+}
+function checkAd() {
+  const text = $("adText").value.trim(), lines = text.split("\n").map(l => l.trim()).filter(Boolean), out = $("adResult");
+  if (text.length < 80) return out.replaceChildren(el("p", {}, "Please paste the whole ad, with the description. A title alone is not enough."));
+  const title = lines.slice(0, 12).find(l => l.length < 160 && readAd(l, "").k.length) ?? lines[0].slice(0, 160); // portals often put the company first
+  const who = me && !me.plain ? me : profile(mySkills()), job = readAd(title, text), r = score(job, { ...who, want: null, areas: new Set(job.a) }), learn = r.miss.filter(s => SKILLS[s][1]).slice(0, 3);
+  const result = !job.s.length ? "We found no skills we know in this ad, so read it closely." : r.short > 0 ? `This job needs more ${job.g > who.german ? "German" : "English"} than you have.${r.short === 1 ? " It is only one level, so you can still try." : ""}`
+    : r.good ? "Your languages and most of your skills fit. Apply!" : `Your languages are enough. ${r.miss.length > 1 ? "These skills are" : "This skill is"} still missing.`;
+  out.replaceChildren(...[el("h3", {}, title), ...(who.plain ? [chips("Asks for", job.s, "miss", 14)] : [el("div", { className: r.good ? "good" : r.short > 0 ? "far" : "near" }, scoreBox(r)), el("p", { className: "strong" }, result), chips("You have", r.have, "have", 14), chips(r.good ? "Also asked" : "Missing", r.miss, "miss", 14)]),
+    el("p", { className: "lang" }, languages(r, who)), el("p", {}, [job.k.map(k => KINDS[k]).join(", "), job.a[0] !== "other" && job.a.map(a => AREAS[a]).join(", ")].filter(Boolean).join(" · ")),
+    job.m && el("p", {}, "It mentions a mandatory internship. Check that your degree includes one."),
+    !who.plain && learn.length && el("p", {}, "Start learning: ", ...learn.flatMap((s, i) => [i ? ", " : "", el("a", { href: SKILLS[s][1], target: "_blank", rel: "noopener noreferrer" }, s)]))].filter(Boolean));
+  out.scrollIntoView({ block: "nearest", behavior: "smooth" });
+}
+$("openCheck").onclick = showCheck;
+$("adGo").onclick = checkAd;
 
 for (const [box, options] of [[$("areas"), AREAS], [$("kinds"), KINDS]]) box.append(...Object.entries(options).map(([value, text]) => el("label", { className: "chip" }, el("input", { type: "checkbox", value }), el("span", {}, text))));
 for (const id of ["german", "english"]) $(id).append(...LEVELS.map((text, value) => el("label", { className: "chip" }, el("input", { type: "radio", name: id, value }), el("span", { title: text }, text.replace(" / native", "")))));
