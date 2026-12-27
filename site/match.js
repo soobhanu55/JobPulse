@@ -7,7 +7,7 @@ export const AREAS = {
   law: "Law & compliance", hr: "HR & recruiting", mkt: "Marketing & sales", media: "Media, languages & writing", des: "Design & photo",
   edu: "Education & social work", hosp: "Retail, hospitality & events", log: "Logistics & purchasing", other: "Something else",
 };
-export const GERMAN = ["None", "A1", "A2", "B1", "B2", "C1", "C2 / native"];
+export const LEVELS = ["None", "A1", "A2", "B1", "B2", "C1", "C2 / native"];
 export const GOOD = 65;
 
 const KIND_RULES = {
@@ -180,57 +180,105 @@ export function findAreas(title, tags = []) {
   return all.length ? all : ["other"];
 }
 
-const LANG = String.raw`(?:deutsch(?!land)\w*|german(?!y| (?:market|compan|start|custom|econom|engin|law|tax|speaking (?:market|countr))))`;
-const GAP = String.raw`(?:(?!englis|basic|grundkennt)[^.;:\n]){0,45}?`;
-const OPTIONAL = new RegExp(`${LANG}${GAP}(von vorteil|wuenschenswert|\\bplus\\b|nice.to.have|advantage|beneficial|bonus|not (required|necessary|needed)|kein muss|nicht (erforderlich|notwendig))`);
-const CEFR = new RegExp(`${LANG}[^.;\\n]{0,45}?\\b([abc][12])\\b`);
-const CEFR_BEFORE = new RegExp(`\\b([abc][12])[- ](?:level |niveau )?(?:in )?${LANG}`);
 const STRONG = String.raw`(?:sehr gut|fliessend|(?:verhandlungs|konversations)sicher|exzellent|hervorragend|ausgezeichnet|einwandfrei|muttersprach|native|fluen|very good|excellent|proficien|business.level|strong command)\w*`;
-const FLUENT = new RegExp(`${STRONG}${GAP}${LANG}|${LANG}${GAP}${STRONG}|${STRONG} (\\w+ ){0,4}englis\\w*(kenntnisse)? (and|und|&) ${LANG}`);
-const FAIR = new RegExp(`deutschkenntnis|gut\\w* deutsch|(good|command of|knowledge of) german|(english|englisch) (and|und|&) (german|deutsch)\\b|german (language )?skills|deutsch (und englisch )?in wort|(speak|spoken|written)${GAP}${LANG}|du sprichst${GAP}${LANG}|german[- ]speaking|deutschsprachig`);
+const PLUS = "(von vorteil|wuenschenswert|\\bplus\\b|nice.to.have|advantage|beneficial|bonus|not (required|necessary|needed)|kein muss|nicht (erforderlich|notwendig))";
+const COUNTRY = "(?! (?:market|compan|start|custom|econom|engin|law|tax|speaking (?:market|countr)))";
+
+// How ads and CVs talk about a language. "name" is the language itself, "other" the one it is often listed with.
+function language(name, other, fair) {
+  const gap = `(?:(?!${other}|basic|grundkennt)[^.;:\\n]){0,45}?`;
+  return {
+    optional: new RegExp(`${name}${gap}${PLUS}`), exact: new RegExp(`${name}(?:,? ?(?:und|and|&|/) ?(?:${other})\\w*)?(?:(?!${other})[^.;\\n]){0,45}?\\b([abc][12])\\b`), before: new RegExp(`\\b([abc][12])[- ](?:level |niveau )?(?:in )?${name}`),
+    fluent: new RegExp(`${STRONG}${gap}${name}|${name}${gap}${STRONG}|${STRONG} (\\w+ ){0,4}(?:${other})\\w*(-|kenntnisse)? (and|und|&) ${name}`),
+    fair: new RegExp(`${fair}|(speak|spoken|written)${gap}${name}|du sprichst${gap}${name}|(?:${other})\\w*-? (and|und|&) ${name}`),
+    zero: new RegExp(`${name}\\W{0,3}(none|keine?|no|nil)\\b`), native: new RegExp(`${name}[^\\n]{0,12}(muttersprach|native)`), fluentCv: new RegExp(`${name}[^\\n]{0,12}(fluent|fliessend|verhandlungssicher|sehr gut|very good|excellent)|(fluent|fluent in) ${name}`),
+  };
+}
+const GERMAN = language(`(?:deutsch(?!land)\\w*|german(?!y)${COUNTRY})`, "englis", "deutschkenntnis|gut\\w* deutsch|(good|command of|knowledge of) german|german (language )?skills|deutsch (und englisch )?in wort|german[- ]speaking|deutschsprachig");
+const ENGLISH = language(`(?:englisch\\w*|english${COUNTRY})`, "deutsch|german", "englischkenntnis|gut\\w* englisch|(good|command of|knowledge of) english|english (language )?skills|englisch in wort|english[- ]speaking");
 const cefr = code => "a1a2b1b2c1c2".indexOf(code) / 2 + 1;
 const count = (text, re) => (text.match(re) || []).length;
+const inGerman = t => count(t, /\b(und|der|die|mit|wir|du|fuer|bei)\b/g) > count(t, /\b(and|the|with|we|you|for|at)\b/g);
 
-// The German an ad needs: level 0 to 6, and how we know ("asked", "optional", "implied", "none").
-export function germanNeeded(text) {
-  const t = norm(text), exact = t.match(CEFR) || t.match(CEFR_BEFORE);
-  if (OPTIONAL.test(t)) return [0, "optional"];
-  if (exact) return [cefr(exact[1]), "asked"];
-  if (FLUENT.test(t)) return [5, "asked"];
-  if (FAIR.test(t)) return [4, "asked"];
-  return count(t, /\b(und|der|die|mit|wir|du|fuer|bei)\b/g) > count(t, /\b(and|the|with|we|you|for|at)\b/g) ? [4, "implied"] : [0, "none"];
+// The level an ad needs, 0 to 6, and how we know: "asked", "optional", "implied" by the language of the ad, or "none".
+function needed(t, lang, implied) {
+  const exact = t.match(lang.exact) || t.match(lang.before);
+  return lang.optional.test(t) ? [0, "optional"] : exact ? [cefr(exact[1]), "asked"] : lang.fluent.test(t) ? [5, "asked"] : lang.fair.test(t) ? [4, "asked"] : implied ? [4, "implied"] : [0, "none"];
 }
+export const germanNeeded = text => { const t = norm(text); return needed(t, GERMAN, inGerman(t)); };
+export const englishNeeded = text => { const t = norm(text); return needed(t, ENGLISH, !inGerman(t)); };
 
-// The German level written in a CV, or null.
-export function germanInCv(text) {
-  const t = norm(text), exact = t.match(CEFR) || t.match(CEFR_BEFORE);
-  return exact ? cefr(exact[1]) : new RegExp(`(deutsch|german)[^\\n]{0,12}(muttersprach|native)`).test(t) ? 6 : null;
+// The level written in a CV, or null.
+function inCv(text, lang) {
+  const t = norm(text), exact = t.match(lang.exact) || t.match(lang.before);
+  return lang.zero.test(t) ? 0 : exact ? cefr(exact[1]) : lang.native.test(t) ? 6 : lang.fluentCv.test(t) ? 5 : null;
+}
+export const germanInCv = text => inCv(text, GERMAN);
+export const englishInCv = text => inCv(text, ENGLISH);
+
+// Job fields a student can type in, in English and German.
+export const TOPICS = {
+  "AI and machine learning": /\bai\b|\bki\b|\baiml\b|kuenstliche intell|artificial intell|machine learning|deep learning|maschinelles lernen|\bml\b|\bllms?\b|generative|neural net|computer vision|\bnlp\b|reinforcement learning/,
+  "Cybersecurity": /cyber|it.?sicherheit|it.?security|information security|informationssicherheit|security (engineer|analy|operation|develop|consult|architect|test)|penetration|pentest|\bsoc analyst|iso.?27001|malware|kryptogra|cryptogra|fuzzing|backdoor|vulnerabilit|schwachstellenanaly/,
+  "Data science": /data (scien|analy|engineer)|datenanaly|analytics|business intelligence|\bbi\b|statisti/,
+  "Software development": /software|developer|programmier|programming|backend|full.?stack|app.?entwickl/,
+  "Web development": /frontend|front-end|\bweb.?(entwick|develop|design)|\breact\b|angular/,
+  "Cloud and DevOps": /devops|\bcloud\b|kubernetes|\bsre\b|platform engineer/,
+  "Embedded and electronics": /embedded|firmware|mikrocontroller|microcontroller|elektronik|electronics|halbleiter|semiconductor|schaltung/,
+  "Robotics": /robot/, "Automotive": /automotive|fahrzeug|powertrain|karosserie|autonomous driving|autonomes fahren/, "Aerospace": /aerospace|luftfahrt|raumfahrt|aircraft|satellit|\bflug|drohne|\bdrone/,
+  "Energy": /energie|energy|photovolta|solar|\bwind(kraft|energie|energy)|wasserstoff|hydrogen|batter/, "Sustainability": /nachhaltig|sustainab|\besg\b|umwelt|environment(al)? |klima|climate/,
+  "Mechanical engineering": /maschinenbau|mechanical|konstruktion|\bcad\b|fertigung|manufactur|werkstoff/, "Electrical engineering": /elektrotechnik|electrical engineer|hochspannung|high.?voltage/,
+  "Architecture and construction": /architektur|architecture student|hochbau|tiefbau|bauingenieur|civil engineer|construction site|\bbim\b/, "Chemistry": /chemie|chemisch|chemistry|chemical|polymer|kataly|cataly/, "Biology and biotech": /biolog|biotech|stammzell|stem cell|protein|zellkultur/,
+  "Physics and quantum": /physik|physics|quant(en|um)|laser|\bopti(k|cs|sch)/, "Medicine and health": /medizin|medical|clinical|klinisch|pflege|gesundheit|health/, "Psychology": /psycholog/,
+  "Finance": /financ|finanz|invest|\bbank|treasury/, "Accounting and controlling": /account(ing|ant)|buchhalt|controlling|\baudit|steuerberat|tax advis/, "Consulting": /consult|unternehmensberat/, "Product management": /product (manage|owner)|produktmanage/,
+  "Project management": /project manage|projektmanage|projektleit|\bpmo\b/, "Marketing": /marketing|\bseo\b|brand|campaign|kampagne/, "Social media": /social.?media|influencer|content creat/, "Sales": /\bsales\b|vertrieb|business develop/, "HR and recruiting": /\bhr\b|human resources|recruit|personal(wesen|abteil|referen|entwickl)|talent acqui/,
+  "Law": /\blegal\b|jura|jurist|recht(s|sabteilung)\b|\blaw\b|compliance|datenschutz/, "Design and UX": /\bux\b|\bui\b|graphic design|grafikdesign|product design|\bdesigner/, "Journalism and media": /journalis|redaktion|editorial|videograf|podcast/, "Languages": /uebersetz|translat|linguisti|lektor/,
+  "Education": /paedagog|lehramt|teaching|tutor|nachhilfe|e-?learning/, "Logistics": /logisti|supply chain|\blager|warehouse/, "Purchasing": /einkauf|procurement|purchasing|beschaffung/, "Quality": /qualitaets(manage|sicher)|quality (manage|assur|engineer)/, "Events and hospitality": /event.?manage|veranstaltung|gastro|hotel|tourism/,
+};
+const topicsIn = (title, text) => Object.keys(TOPICS).filter(k => TOPICS[k].test(title) || count(text, new RegExp(TOPICS[k].source, "g")) >= 3);
+
+// Turns "cybersecurity engineer, AI" into a test for jobs. Unknown words are looked up in title, company and skills.
+export function wanted(text) {
+  const terms = String(text).split(/[,;/\n]|\s(?:and|und|or|oder)\s/).map(t => t.trim()).filter(Boolean);
+  const wants = terms.map(term => {
+    const t = norm(term).replace(/\bai ?ml\b/, "ai ml"), topics = Object.keys(TOPICS).filter(k => TOPICS[k].test(t) || norm(k) === t || norm(k).split(" and ").includes(t));
+    const words = t.split(/[^a-z0-9+#]+/).filter(w => w.length > 1 && !/^(jobs?|student|working|werkstudent|praktikum|internship|intern|thesis|engineer|developer|analyst|specialist|manager|assistant|in|the|for|fuer|der|die|das)$/.test(w));
+    return { topics, words };
+  }).filter(w => w.topics.length || w.words.length);
+  if (!wants.length) return null;
+  return { terms, test: job => wants.some(({ topics, words }) => {
+    if (topics.some(k => job.p?.includes(k) || TOPICS[k].test(norm(job.t)))) return true;
+    const hay = words.length && !topics.length ? norm(`${job.t} ${job.co} ${job.s.join(" ")}`) : "";
+    return hay && words.every(w => hay.includes(w));
+  }) };
 }
 
 export const readAd = (title, text, types, tags) => {
-  const [g, gw] = germanNeeded(`${title}.\n${text}`);
-  return { k: findKinds(title, types), a: findAreas(title, tags), s: findSkills(`${title}\n${text}`), g, gw,
+  const [g, gw] = germanNeeded(`${title}.\n${text}`), [e, ew] = englishNeeded(`${title}.\n${text}`);
+  return { k: findKinds(title, types), a: findAreas(title, tags), s: findSkills(`${title}\n${text}`), g, gw, e, ew, p: topicsIn(norm(title), norm(text)),
     m: /pflichtpraktik|mandatory internship|compulsory internship/.test(norm(`${title} ${text}`)) };
 };
 
 const weight = s => SKILLS[s]?.[2] ?? 1;
 const sum = list => list.reduce((n, s) => n + weight(s), 0);
 
-// 55 points for skills, 30 for the career area, 15 for German. The +1 keeps an ad that names one skill from scoring full marks.
+const suits = (job, me) => me.want ? me.want.test(job) : job.a.some(a => me.areas.has(a));
+
+// 55 points for skills, 30 for the field the student wants, 15 for German and English. The +1 keeps an ad that names one skill from scoring full marks.
 export function score(job, me) {
-  const have = job.s.filter(s => me.skills.has(s)), short = job.g - me.german;
-  const parts = [Math.round(55 * (job.s.length ? sum(have) / (sum(job.s) + 1) : .3)), job.a.some(a => me.areas.has(a)) ? 30 : 0, short <= 0 ? 15 : short === 1 ? 7 : 0];
+  const have = job.s.filter(s => me.skills.has(s)), short = Math.max(job.g - me.german, (job.e ?? 0) - me.english);
+  const parts = [Math.round(55 * (job.s.length ? sum(have) / (sum(job.s) + 1) : .3)), suits(job, me) ? 30 : 0, short <= 0 ? 15 : short === 1 ? 7 : 0];
   const all = parts[0] + parts[1] + parts[2];
   const points = short > 1 ? Math.min(all, 40) : all; // skills do not help if the language is out of reach for now
   return { job, points, parts, have, miss: job.s.filter(s => !me.skills.has(s)), short, good: points >= GOOD && short <= 0 };
 }
 
-export const rank = (jobs, me) => jobs.filter(j => j.k.some(k => me.kinds.has(k)) && j.a.some(a => me.areas.has(a)))
+export const rank = (jobs, me) => jobs.filter(j => j.k.some(k => me.kinds.has(k)) && suits(j, me))
   .map(j => score(j, me)).sort((x, y) => y.points - x.points || (x.job.d < y.job.d ? 1 : -1));
 
 // Jobs outside the chosen areas that already ask for two or more of the student's skills.
-export const nearby = (jobs, me) => jobs.filter(j => j.k.some(k => me.kinds.has(k)) && !j.a.some(a => me.areas.has(a)) && j.g <= me.german)
-  .map(j => score(j, { ...me, areas: new Set(j.a) })).filter(r => sum(r.have) >= 2).sort((x, y) => sum(y.have) - sum(x.have));
+export const nearby = (jobs, me) => jobs.filter(j => j.k.some(k => me.kinds.has(k)) && !suits(j, me))
+  .map(j => score(j, { ...me, want: null, areas: new Set(j.a) })).filter(r => r.short <= 0 && sum(r.have) >= 2).sort((x, y) => sum(y.have) - sum(x.have));
 
 const SEARCH = { ws: "Werkstudent", intern: "Praktikum", thesis: "Masterarbeit", side: "Minijob", junior: "Junior",
   it: "Softwareentwicklung", data: "Data", eng: "Ingenieurwesen", arch: "Architektur", env: "Energie", sci: "Labor", health: "Gesundheit", fin: "Finance", biz: "Projektmanagement",
@@ -245,6 +293,7 @@ export function searchWords(me, ranked) {
   const words = me.german < 4 ? SEARCH_ENGLISH : SEARCH, wanted = s => ranked.filter(r => r.have.includes(s)).length;
   const skills = [...me.skills].filter(s => weight(s) === 1 && !/[/(]/.test(s)).sort((a, b) => wanted(b) - wanted(a)).slice(0, 3);
   const suits = a => sum(ranked.filter(r => r.job.a.includes(a)).flatMap(r => r.have));
+  if (me.want) return [...me.kinds].slice(0, 2).flatMap(k => [...me.want.terms.slice(0, 3), ...skills.slice(0, 1)].map(x => `${words[k]} ${x}`)).slice(0, 8);
   const areas = [...me.areas].filter(a => words[a]).sort((a, b) => suits(b) - suits(a)).slice(0, 2).map(a => words[a]);
   return [...me.kinds].slice(0, 2).flatMap(k => [...areas, ...skills].map(x => `${words[k]} ${x}`)).slice(0, 8);
 }

@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { AREAS, KINDS, SKILLS, advise, findAreas, findKinds, findSkills, germanInCv, germanNeeded, nearby, rank, readAd, score, searchWords } from "../site/match.js";
+import { AREAS, KINDS, SKILLS, advise, englishInCv, englishNeeded, findAreas, findKinds, findSkills, germanInCv, germanNeeded, nearby, rank, readAd, score, searchWords, wanted } from "../site/match.js";
 
-const me = (skills, more) => ({ skills: new Set(skills), areas: new Set(["data"]), kinds: new Set(["ws"]), german: 3, ...more });
+const me = (skills, more) => ({ skills: new Set(skills), areas: new Set(["data"]), kinds: new Set(["ws"]), german: 3, english: 5, ...more });
 const job = (s, more) => ({ t: "x", co: "y", ci: ["Berlin"], d: "2026-12-20", k: ["ws"], a: ["data"], s, g: 0, gw: "none", ...more });
 
 test("German level asked in an ad", () => {
@@ -16,6 +16,7 @@ test("German level asked in an ad", () => {
     ["Gute Deutschkenntnisse", 4, "asked"],
     ["German B1 is enough", 3, "asked"],
     ["Fluent English, basic German (A2)", 2, "asked"],
+    ["Deutsch und Englisch auf C1-Niveau", 5, "asked"],
     ["Deutschkenntnisse sind von Vorteil", 0, "optional"],
     ["Sehr gute Deutschkenntnisse, Englisch von Vorteil", 5, "asked"],
     ["Hands-on with monthly German compliance reporting for our team in Germany", 0, "none"],
@@ -30,6 +31,8 @@ test("German level written in a CV", () => {
   assert.equal(germanInCv("Sprachen: Deutsch (B2), Englisch (C1)"), 4);
   assert.equal(germanInCv("Deutsch: Muttersprache"), 6);
   assert.equal(germanInCv("Python, SQL"), null);
+  assert.equal(germanInCv("German B1, English C1"), 3);
+  assert.equal(germanInCv("Languages: German, English C1"), null);
 });
 
 test("skills are whole words, in English and German", () => {
@@ -108,4 +111,23 @@ test("search words use the chosen types, areas and skills", () => {
   assert.deepEqual(words, ["Working student Data", "Working student Python"]);
   assert.deepEqual(searchWords(me(["Python"], { german: 4 }), []), ["Werkstudent Data", "Werkstudent Python"]);
   for (const k of Object.keys(KINDS)) for (const a of Object.keys(AREAS)) assert.ok(searchWords(me([], { kinds: new Set([k]), areas: new Set([a]) }), []).every(w => !w.includes("undefined")));
+});
+
+test("English level in ads and CVs", () => {
+  for (const [text, level, how] of [
+    ["Sehr gute Deutsch- und Englischkenntnisse in Wort und Schrift", 5, "asked"], ["Sehr gute Deutsch- und gute Englischkenntnisse", 4, "asked"], ["Deutsch C1, Englisch B2", 4, "asked"],
+    ["Fließende Deutschkenntnisse, Englisch von Vorteil", 0, "optional"], ["Du arbeitest mit uns und hilfst bei der Planung", 0, "none"], ["You work with the team and help with the planning for our customers", 4, "implied"]])
+    assert.deepEqual(englishNeeded(text), [level, how], text);
+  assert.deepEqual([englishInCv("Deutsch: C1\nEnglisch: A2"), englishInCv("Languages: English (fluent), German B1"), englishInCv("Deutsch Muttersprache"), englishInCv("Deutsch: C1. Englisch: keine")], [2, 5, null, 0]);
+});
+test("a student without English does not get English jobs as a good fit", () => {
+  assert.equal(score(job(["Python", "SQL", "Git"], { e: 4 }), me(["Python", "SQL", "Git"], { english: 1, german: 5 })).good, false);
+  assert.equal(score(job(["Python", "SQL", "Git"], { g: 5, e: 0 }), me(["Python", "SQL", "Git"], { english: 1, german: 5 })).good, true);
+});
+test("typed job wishes find the right jobs", () => {
+  const finds = (wish, title, more) => wanted(wish).test({ t: title, co: "ACME", s: [], p: [], ...more });
+  assert.ok(finds("cybersecurity engineer", "Werkstudent IT-Security ISO 27001")); assert.ok(finds("AIML", "Working Student Machine Learning")); assert.ok(finds("cyber security, marketing", "Praktikum Online Marketing"));
+  assert.ok(finds("Cybersecurity", "Student Assistant", { p: ["Cybersecurity"] })); assert.ok(finds("autosar", "Praktikum AUTOSAR")); assert.ok(finds("acme", "Something"));
+  assert.ok(!finds("cybersecurity engineer", "Werkstudent Marketing")); assert.ok(!finds("game design unreal", "Werkstudent Marketing"));
+  assert.equal(wanted("  "), null); assert.equal(wanted("student job"), null);
 });

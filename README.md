@@ -14,7 +14,9 @@ I built this after applying to hundreds of student jobs myself. Most of the time
 - Scores each job from 0 to 100 and says why: skills you have, skills you miss, German level
 - Counts which missing skill would open the most jobs, and links to a page to start learning it
 - Compares an updated CV with the one before: "Good fits went from 3 to 9"
-- Sorts jobs into "good fits", "learn a little first" and "with more German", and names the missing skills
+- Finds jobs for a typed wish such as "cybersecurity" or "lab work", or for chosen fields
+- Checks German and English, so students who speak only one of them see what they can do
+- Sorts jobs into "good fit", "learn a little first", "other fields" and "more language needed", and names the missing skills
 - Suggests search words for other job portals, and checks any job ad you paste
 
 ## How it works
@@ -31,7 +33,7 @@ There is no server that receives data. The browser reads the CV (`site/cv.js`) a
 
 **Dates.** The feed shows an old ad as new when it is imported again. In a sample of 12 student jobs, 5 were up to 7 weeks old. The collector therefore checks the real date on each ad's own page and drops the old ones.
 
-**Score.** 55 points for skills, 30 for the career area, 15 for German. A job that needs more German than you have is never a good fit, and two or more levels above yours caps it at 40. I chose these weights by hand. They have not been tested against real hiring results.
+**Score.** 55 points for skills, 30 for the field you want, 15 for German and English. A job that needs more of a language than you have is never a good fit, and two or more levels above yours caps it at 40. I chose these weights by hand. They have not been tested against real hiring results.
 
 ## Privacy and security
 
