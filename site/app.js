@@ -40,7 +40,7 @@ const fail = message => { $("error").textContent = message; };
 // Back goes one step up: from a window to its page, from Learn or Skills to the jobs, from the jobs to the front page.
 const STEP = { start: 0, jobs: 1, learn: 2, skills: 2 };
 const place = () => ({ at: "start", win: [], y: 0, ...history.state }), depth = () => STEP[place().at] + place().win.length;
-let page = "start", map = null, inGroup = [];
+let page = "start", light = null; // light: which jobs shine on the map
 function go(at) {
   const steps = STEP[at] - depth();
   if (steps < 0) return history.go(steps); // popstate shows it
@@ -60,8 +60,8 @@ function show() {
   for (const v of Object.keys(VIEWS)) $(v).hidden = v !== at;
   $("views").querySelectorAll("[value]").forEach(b => b.setAttribute("aria-pressed", b.value === at));
   scrollTo(0, y);
-  map?.show(at);
-  at === "start" ? lightUp() : lightList();
+  $("spot").hidden = true;
+  if (at === "start") lightUp();
 }
 function openWindow(id) {
   history.pushState({ ...place(), win: [...place().win, id] }, "");
@@ -79,10 +79,9 @@ function profile(skills) { // nothing is required: a wish, a field or a CV each 
 }
 const mySkills = () => new Set([...findSkills(`${cvText}\n${$("skillsText").value}`), ...added]);
 
-// The picture behind the page: the jobs that match are bright, the others step back.
+// On the map the jobs that match are bright, the others step back.
 let spotted = "";
-const lightUp = () => { spotted = ""; showPicks(); const p = profile(new Set()); map?.light(p.want || p.areas.size || p.kinds.size < Object.keys(KINDS).length ? new Set(browse(jobs, p).map(r => r.job)) : null); };
-const lightList = () => map?.light(new Set(inGroup.map(r => r.job)));
+const lightUp = () => { spotted = ""; showPicks(); const p = profile(new Set()); light?.(p.want || p.areas.size || p.kinds.size < Object.keys(KINDS).length ? new Set(browse(jobs, p).map(r => r.job)) : null); };
 function showSpot(city, x, y) { // the name of the city below the pointer
   $("spot").hidden = !city;
   if (!city) return;
@@ -158,7 +157,6 @@ function render(first) {
   const newer = newSince ? all.filter(r => isNew(r.job)) : [];
   $("since").querySelector("[value=visit]").hidden = !newer.length;
   if (newer.length && !since) $("hint").prepend(el("b", {}, `${plural(newer.length, "new job")} since ${dayName(newSince)}${newer.some(r => r.good) && !me.plain ? `, ${number(newer.filter(r => r.good).length)} fit you well` : ""}. `), button("Show them", () => { $("since").value = "visit"; shown = PAGE; render(true); }, { className: "link" }), " ");
-  inGroup = sets[group]; if (page !== "start") lightList();
   $("list").replaceChildren(...sets[group].slice(0, shown).map(card));
   $("more").hidden = sets[group].length <= shown;
   $("views").querySelector("[value=skills]").hidden = me.plain;
@@ -403,8 +401,8 @@ for (const id of ["german", "english", "other"]) $(id).append(...LEVELS.slice(id
 $("views").append(...Object.entries(VIEWS).map(([value, name]) => button(name, () => go(value), { value })));
 try {
   await loadJobs();
-  map = drawMap($("sky"), $("map"), jobs, { spot: showSpot, pick: city => run(mySkills(), city) });
-  $("map").classList.toggle("none", !map); $("form").classList.toggle("flat", !map);
+  light = drawMap($("sky"), $("map"), jobs, { spot: showSpot, pick: city => run(mySkills(), city) });
+  $("map").classList.toggle("none", !light); $("form").classList.toggle("flat", !light);
   const saved = store.load();
   remember = $("keep").checked = !!saved;
   visit(); showMine();

@@ -15,7 +15,9 @@
 .hide { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 html { background: var(--ground); font-size: clamp(16px, .36vw + 10.4px, 20px); }
 body { font: 1rem/1.45 Archivo, system-ui, sans-serif; color: var(--ink); }
-#sky { position: fixed; inset: 0; width: 100%; height: 100vh; height: 100lvh; z-index: -1; pointer-events: none; background: radial-gradient(65% 70% at 74% 48%, #2a2415, #12110f 55%, var(--ground)), var(--ground); }
+body::before { content: ""; position: fixed; inset: 0; height: 100lvh; z-index: -1; background: var(--ground); }
+.app::before { background: var(--ground) url(silk.svg) center / cover; }
+#sky { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 h1, h2, h3, .logo { font-stretch: 112%; line-height: 1.14; letter-spacing: -.015em; }
 h2 { font-size: 1.375rem; font-weight: 750; }
 h3 { font-size: 1rem; font-weight: 700; }
@@ -90,7 +92,8 @@ footer span + span { display: flex; gap: 1rem; }
 .hero h1 { font-size: 3.75rem; font-weight: 850; font-stretch: 120%; line-height: .98; letter-spacing: -.035em; }
 .hero h1 span, #map b { background: var(--gold); background-clip: text; -webkit-background-clip: text; color: transparent; }
 .hero p { margin-top: .375rem; font-size: 1.125rem; color: var(--soft); }
-#map { grid-column: 2; grid-row: 1 / span 4; touch-action: pan-y; }
+#map { position: relative; grid-column: 2; grid-row: 1 / span 4; touch-action: pan-y; }
+#map::before { content: ""; position: absolute; z-index: -1; inset: -3% max(-4vw, -3rem) -6%; background: url(dust.webp) center / 100% 100%; }
 #map.hit { cursor: pointer; }
 #map.none { display: none; }
 #form.flat { grid-template-columns: minmax(0, 60rem); justify-content: center; }
@@ -106,7 +109,7 @@ footer span + span { display: flex; gap: 1rem; }
 .find .main { font-size: 1.0625rem; }
 #error { position: fixed; z-index: 4; left: 50%; top: 1rem; transform: translateX(-50%); width: max-content; max-width: 92vw; font-weight: 650; background: var(--idea); color: var(--on); border-radius: 12px; padding: .625rem 1.5rem; }
 #error:empty { display: none; }
-.card { background: var(--paper); border: 1px solid #c8962e80; border-radius: 22px; padding: 1.125rem 1.5rem; display: grid; gap: .9375rem; }
+.card { background: var(--ground); border: 1px solid #c8962e80; border-radius: 22px; padding: 1.125rem 1.5rem; display: grid; gap: .9375rem; }
 .card legend, #pickBox legend { float: left; margin: 0; flex: none; } /* floating lets the title stand beside its choices */
 #areaSet .chips { display: contents; }
 #areaSet, #kindSet { display: flex; flex-wrap: wrap; align-items: center; gap: .4375rem; }
@@ -148,6 +151,8 @@ footer span + span { display: flex; gap: 1rem; }
 }
 
 /* Results */
+#list li, .bar, .tiles li, #hint, #learn > p { border: 1px solid transparent !important; background: linear-gradient(#131318, #131318) padding-box, linear-gradient(120deg, #f4f5f8, #5d606b 30%, #2c2d34 60%, #c9ccd5) border-box !important; } /* a silver edge */
+#mine .tiles li { background: var(--tint) !important; }
 .app header { position: sticky; top: 0; z-index: 3; background: var(--ground); border-bottom: 1px solid #c8962e66; padding: .75rem clamp(1rem, 3vw, 2.5rem); }
 #views { display: flex; gap: .25rem; margin-left: 1rem; }
 #views button { padding: .4375rem .9375rem; border-radius: 10px; font-weight: 600; }
