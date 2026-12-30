@@ -22,7 +22,7 @@ I built this after applying to hundreds of student jobs myself. Most of the time
 - Finds jobs for a typed wish such as "cybersecurity" or "lab work", or for chosen fields
 - Checks German and English, so students who speak only one of them see what they can do. A third language can be added too, and its jobs can be filtered
 - Sorts jobs into "good fit", "learn a little first", "other fields" and "more language needed", and names the missing skills
-- Suggests search words for other job portals, and checks any job ad you paste
+- Checks any job posting you paste
 
 ## How it works
 

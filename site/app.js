@@ -1,4 +1,4 @@
-import { AREAS, KINDS, LANGS, LEVELS, SKILLS, advise, browse, englishInCv, findSkills, germanInCv, languageNamed, languagesInCv, nearby, norm, rank, readAd, score, searchWords, suggestAreas, wanted, withSkills } from "./match.js";
+import { AREAS, KINDS, LANGS, LEVELS, SKILLS, advise, browse, englishInCv, findSkills, germanInCv, languageNamed, languagesInCv, nearby, norm, rank, readAd, score, suggestAreas, wanted, withSkills } from "./match.js";
 import { readCv } from "./cv.js";
 import { cleanTitle, cvWords, groupOf, inCv } from "./words.js";
 
@@ -7,9 +7,9 @@ const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.crea
 const number = n => n.toLocaleString("en"), plural = (n, one, many = one + "s") => `${number(n)} ${n === 1 ? one : many}`;
 const button = (text, onclick, props = {}) => el("button", { type: "button", onclick, ...props }, text);
 const SAMPLE = "Student of Business Informatics. Skills: Python, SQL, Excel, Power BI, Git, data analysis, statistics, project management. English C1, German B1.";
-const PLAIN = { all: "All jobs", open: "Your languages fit", more: "More language needed" };
+const PLAIN = { open: "Your languages fit", more: "More language needed", all: "All jobs" };
 const GROUPS = { fits: "Good fit", learn: "Learn a little first", near: "Other fields", language: "More language needed" };
-const VIEWS = { jobs: "Jobs", learn: "Learn", skills: "Skills", mine: "My list", search: "Portals" };
+const VIEWS = { jobs: "Jobs", learn: "Learn", skills: "Skills" };
 
 let jobs = [], updated = "", newSince = "", cvLangs = {}, wordsJob = null, me = null, before = null, group = "fits", shown = PAGE, cvText = "", remember = false;
 let added = new Set(), ownAreas = false; // skills added by hand, and whether the student chose the fields
@@ -31,7 +31,18 @@ async function loadJobs() {
   const { jobs: all, updated: at } = await (await fetch("jobs.json")).json(), oldest = new Date(Date.now() - 31 * DAY).toISOString().slice(0, 10);
   jobs = all.filter(j => (!j.d || j.d > oldest) && SAFE_LINK.test(j.u));
   updated = at.slice(0, 10);
-  $("stock").textContent = `${plural(jobs.length, "open job")} in Germany, ${number(jobs.filter(j => j.d && age(j.d) < 7).length)} new this week. Type a job or pick a field, and see them all.`;
+  $("stock").textContent = `${plural(jobs.length, "open job")} in Germany, ${number(jobs.filter(j => j.d && age(j.d) < 7).length)} new this week.`;
+  showPulse();
+}
+
+// One bar for each of the last 30 days, with the jobs posted that day.
+function showPulse() {
+  const svg = (tag, props, ...kids) => { const e = document.createElementNS("http://www.w3.org/2000/svg", tag); for (const [k, v] of Object.entries(props)) e.setAttribute(k, v); e.append(...kids); return e; };
+  const days = Array(30).fill(0);
+  for (const j of jobs) if (j.d && age(j.d) >= 0 && age(j.d) < 30) days[29 - age(j.d)]++;
+  const top = Math.max(...days, 1), bar = (n, i) => svg("rect", { x: i * 10, y: 60 - Math.max(3, n / top * 60), width: 6, height: Math.max(3, n / top * 60), rx: 3 });
+  $("pulse").replaceChildren(svg("svg", { viewBox: "0 0 296 60", role: "img", "aria-label": `Open jobs by the day they were posted. Most on one day: ${top}.` }, ...days.map(bar)), el("figcaption", {}, el("span", {}, "30 days ago"), el("span", {}, "Open jobs by posting day"), el("span", {}, "today")));
+  $("pulse").hidden = false;
 }
 
 const fail = message => { $("error").textContent = message; };
@@ -83,8 +94,8 @@ const facts = r => [chips("You have", r.have, "have"), chips(r.good ? "Also aske
 const fresh = r => r.job.d && age(r.job.d) < 3 ? el("span", { className: "new" }, "New") : "";
 const open = r => el("a", { className: "open", href: r.job.u, target: "_blank", rel: "noopener noreferrer", ariaLabel: `Open the job: ${r.job.t}` }, "Open the job");
 const card = r => el("li", { className: me.plain ? "plain" : r.good ? "good" : r.short > 0 ? "far" : "near" }, me.plain ? "" : scoreBox(r),
-  el("div", { className: "body" }, el("p", { className: "who" }, el("b", {}, r.job.co), ` · ${[r.job.ci.slice(0, 3).join(", "), r.job.k.map(k => KINDS[k]).join(", "), posted(r.job.d)].join(" · ")} `, fresh(r)),
-    el("h2", {}, el("a", { href: r.job.u, target: "_blank", rel: "noopener noreferrer" }, r.job.t)),
+  el("div", { className: "body" }, el("h2", {}, el("a", { href: r.job.u, target: "_blank", rel: "noopener noreferrer" }, r.job.t)),
+    el("p", { className: "who" }, el("b", {}, r.job.co), ` · ${[r.job.ci.slice(0, 3).join(", "), r.job.k.map(k => KINDS[k]).join(", "), posted(r.job.d)].join(" · ")} `, fresh(r)),
     ...(me.plain ? [chips("Asks for", r.job.s, "miss"), el("p", { className: "lang" }, languages(r))] : facts(r))),
   el("div", { className: "right" }, me.plain ? "" : bars(r), open(r), el("p", { className: "acts" }, listButton(r.job), button("Words for your CV", () => showWords(r.job), { className: "link" }))));
 
@@ -98,17 +109,17 @@ function render(first) {
   if (!asking) $("myLang").checked = false;
   const dated = { visit: isNew }, since = $("since").value, pass = r => (!since || (dated[since]?.(r.job) ?? (r.job.d && age(r.job.d) < +since))) && (!$("myLang").checked || mine(r)) && (!$("city").value || r.job.ci.includes($("city").value)) && (!$("noGerman").checked || !r.job.g);
   const list = all.filter(pass), far = list.filter(r => r.short > 0);
-  const sets = me.plain ? { all: list, open: far.length ? list.filter(r => r.short <= 0) : [], more: far }
+  const sets = me.plain ? far.length ? { open: list.filter(r => r.short <= 0), more: far.sort((x, y) => x.short - y.short), all: [] } : { open: [], more: [], all: list }
     : { fits: list.filter(r => r.good), learn: list.filter(r => !r.good && r.short <= 0), near: near.filter(pass), language: far.sort((x, y) => x.short - y.short || y.points - x.points) };
   if (first || !sets[group]?.length) group = Object.keys(names).find(g => sets[g].length) ?? Object.keys(names)[0];
 
   const what = me.want ? me.want.terms.join(", ") : [...me.areas].map(a => AREAS[a]).slice(0, 3).join(", ") + (me.areas.size > 3 ? ` +${me.areas.size - 3}` : "");
   const fits = all.filter(r => r.good).length, reach = all.filter(r => !r.good && r.short <= 0).length;
-  $("headline").textContent = me.plain ? `${plural(all.length, "job")}${what ? ` for ${what}` : " for students"}` : fits ? `${plural(fits, "job")} ${fits === 1 ? "fits" : "fit"} you well` : reach ? `${plural(reach, "job")} within reach` : "Nothing close right now";
+  $("headline").textContent = me.plain ? `${plural(reach + fits, "job")}${what ? ` for ${what}` : " for students"}${reach + fits < all.length ? " in your languages" : ""}` : fits ? `${plural(fits, "job")} ${fits === 1 ? "fits" : "fit"} you well` : reach ? `${plural(reach, "job")} within reach` : "Nothing close right now";
   $("about").textContent = [!me.plain && what, me.kinds.size < Object.keys(KINDS).length && [...me.kinds].map(k => KINDS[k]).join(", "), me.knows.german && `German ${LEVELS[me.german]}`, me.knows.english && `English ${LEVELS[me.english]}`, ...Object.entries(me.langs).slice(0, 3).map(([s, l]) => `${s} ${LEVELS[l]}`)].filter(Boolean).join(" · ");
   $("groups").replaceChildren(...Object.entries(names).filter(([key]) => !me.plain || sets[key].length).map(([key, name]) => { const b = button(`${name} `, () => { group = key; shown = PAGE; render(); }, { disabled: !sets[key].length }); b.append(el("b", {}, number(sets[key].length))); b.setAttribute("aria-pressed", group === key); return b; }));
   const asks = jobs.filter(j => j.g > 0).length;
-  $("hint").replaceChildren(!all.length ? "We have no job like this right now. Try another word or field, or the searches under Portals."
+  $("hint").replaceChildren(!all.length ? "We have no job like this right now. Try another word or field."
     : me.plain ? el("span", {}, "Want to see how well you fit? ", button("Add your CV", () => $("edit").click(), { className: "link" }), " and every job gets a score.")
     : (before && first && news(all)) || { fits: `Your languages and most of your skills fit.${me.german < 4 ? ` ${number(asks)} of ${number(jobs.length)} jobs ask for German, so these are worth your time.` : " Apply to these first."}`,
       learn: "Your languages are enough. Some skills are missing, or the ad names none.", near: "Not what you searched for, but these ads ask for skills you have.", language: "These ask for more German or English than you have. The first ones are only one level away, so you can still try." }[group]);
@@ -120,7 +131,7 @@ function render(first) {
   $("list").replaceChildren(...sets[group].slice(0, shown).map(card));
   $("more").hidden = sets[group].length <= shown;
   $("views").querySelector("[value=skills]").hidden = me.plain;
-  showFew(tips); showLearn(tips, all); showSkills(); showSearch(all); showMine();
+  showFew(tips); showLearn(tips, all); showSkills(); showMine();
   if (remember) store.save({ skills: [...me.skills], langs: me.langs, areas: [...me.areas], kinds: [...picked($("kinds"))], german: me.knows.german, english: me.knows.english, wish: me.wish });
 }
 
@@ -169,11 +180,6 @@ async function copy(b, text) {
   const label = b.textContent;
   b.textContent = "Copied";
   setTimeout(() => { b.textContent = label; }, 1500);
-}
-
-function showSearch(all) {
-  $("search").replaceChildren(el("h2", {}, "Search other portals"), el("p", {}, `Click to copy, then paste into LinkedIn, Indeed, StepStone or your university's job board.${me.german < 4 ? " The words are in English because English titles usually need less German." : ""}`),
-    el("p", { className: "tags" }, ...searchWords(me, all).map(w => { const b = button(w, () => copy(b, w), { className: "add" }); return b; })), el("p", {}, "Found an ad you like? ", button("Check how well it fits you", showCheck, { className: "link" })));
 }
 
 async function takeFile(file) {
@@ -233,7 +239,7 @@ $("share").onclick = async () => {
   const url = location.origin + location.pathname, text = me && !me.plain ? `${plural(rank(jobs, me).filter(r => r.good).length, "student job")} in Germany fit my profile right now. Check yours, it is free:` : "Find student jobs in Germany that fit your CV. Free, no account:";
   try { if (navigator.share) return await navigator.share({ text, url }); await copy($("share"), `${text} ${url}`); } catch { /* closed by the student */ }
 };
-// Check a pasted ad. Works before a search too, with whatever is filled in on the start page.
+// Check a pasted job posting. Works before a search too, with whatever is filled in on the start page.
 function showCheck() {
   const known = (me && !me.plain ? me.skills : mySkills()).size;
   $("pasteCv").replaceChildren(known ? `Compared with your ${plural(known, "skill")}. ` : "Without your CV we show what the ad asks for. ", button(known ? "Use another CV" : "Add your CV for a score", () => $("file").click(), { className: "link" }));
@@ -285,14 +291,14 @@ let mine = store.load(LIST) ?? {};
 const saveList = change => { mine = store.load(LIST) ?? mine; change(mine); const kept = store.save(Object.keys(mine).length ? mine : null, LIST); visit(); showMine(!kept); };
 const listLabel = job => mine[job.u] ? mine[job.u].applied ? "Applied ✓" : "Saved ✓" : "Save";
 function listButton(job) {
-  const b = button(listLabel(job), () => { if (mine[job.u]) return view("mine"); saveList(l => { l[job.u] = { t: job.t, co: job.co, ci: job.ci.slice(0, 3), saved: today() }; }); b.textContent = listLabel(job); }, { className: "link", ariaLabel: `Save the job: ${job.t}` });
+  const b = button(listLabel(job), () => { if (mine[job.u]) return openList(); saveList(l => { l[job.u] = { t: job.t, co: job.co, ci: job.ci.slice(0, 3), saved: today() }; }); b.textContent = listLabel(job); }, { className: "link", ariaLabel: `Save the job: ${job.t}` });
   b.dataset.job = job.u;
   return b;
 }
+function openList() { showMine(); $("mine").showModal(); }
 function showMine(lost) {
-  const all = Object.entries(mine).filter(([u]) => SAFE_LINK.test(u)), tab = $("views").querySelector("[value=mine]");
-  tab.textContent = all.length ? `My list ${all.length}` : "My list";
-  $("toMine").hidden = !all.length; $("toMine").textContent = `Open my list (${all.length})`;
+  const all = Object.entries(mine).filter(([u]) => SAFE_LINK.test(u));
+  $("openList").textContent = all.length ? `My list ${all.length}` : "My list";
   document.querySelectorAll("[data-job]").forEach(b => { b.textContent = listLabel({ u: b.dataset.job }); });
   const waits = j => j.applied && !j.reply ? age(j.applied) : -1, order = ([, a], [, b]) => (waits(b) >= 10) - (waits(a) >= 10) || !!a.reply - !!b.reply || (b.applied ?? b.saved).localeCompare(a.applied ?? a.saved);
   const row = ([u, j]) => {
@@ -303,7 +309,8 @@ function showMine(lost) {
       el("p", { className: "acts" }, j.applied ? j.reply ? "" : button("I got a reply", set(x => { x.reply = today(); }), { className: "link" }) : button("I applied", set(x => { x.applied = today(); }), { className: "link" }),
         job && !j.applied ? button("Words for your CV", () => showWords(job), { className: "link" }) : "", button("Remove", () => saveList(l => { delete l[u]; }), { className: "link", ariaLabel: `Remove ${j.t}` })));
   };
-  $("mine").replaceChildren(el("h2", {}, "My list"), el("p", {}, lost ? "Your browser blocks storage, so this list is gone when you close the page." : all.length ? "Saved in this browser only. Clearing your browser data deletes it." : "Press Save on a job and it appears here. Mark it when you apply, and we remind you after 10 days without a reply."), all.length ? el("ul", { className: "tiles" }, ...all.sort(order).map(row)) : "");
+  $("mineList").replaceChildren(el("p", {}, lost ? "Your browser blocks storage, so this list is gone when you close the page." : all.length ? "Saved in this browser only. Clearing your browser data deletes it." : "Press Save on a job and it appears here. Mark it when you apply, and we remind you after 10 days without a reply."), all.length ? el("ul", { className: "tiles" }, ...all.sort(order).map(row)) : "",
+    all.length || remember ? el("p", { className: "note" }, "Not your own computer? ", button("Delete everything saved here", forget, { className: "link" })) : "");
 }
 
 // New since the last visit: we remember which day's job list this browser saw. Only for students who use "Remember me" or the list.
@@ -320,10 +327,15 @@ function keep(on) {
   if (!on) store.save(null);
   visit();
 }
+function forget() { // for shared computers: the list, the skills and the last visit, and the CV in this tab
+  if (!confirm("Delete your list and everything JobPulse saved in this browser?")) return;
+  for (const key of [KEY, LIST, VISIT]) store.save(null, key);
+  location.reload();
+}
 const showThird = () => { $("other").hidden = !$("otherName").value.trim(); };
 $("otherName").oninput = showThird;
 $("keep").onchange = e => keep(e.target.checked);
-$("toMine").onclick = () => { run(mySkills()); view("mine"); };
+$("openList").onclick = openList;
 
 function showWords(job) {
   wordsJob = job;

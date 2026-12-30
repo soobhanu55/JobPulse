@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { AREAS, KINDS, SKILLS, advise, browse, englishInCv, englishNeeded, findAreas, findKinds, findSkills, germanInCv, germanNeeded, languageNamed, languagesInCv, nearby, otherLanguages, rank, readAd, score, searchWords, wanted } from "../site/match.js";
+import { AREAS, KINDS, SKILLS, advise, browse, englishInCv, englishNeeded, findAreas, findKinds, findSkills, germanInCv, germanNeeded, languageNamed, languagesInCv, nearby, otherLanguages, rank, readAd, score, wanted } from "../site/match.js";
 
 const me = (skills, more) => ({ skills: new Set(skills), areas: new Set(["data"]), kinds: new Set(["ws"]), german: 3, english: 5, ...more });
 const job = (s, more) => ({ t: "x", co: "y", ci: ["Berlin"], d: "2026-12-20", k: ["ws"], a: ["data"], s, g: 0, gw: "none", ...more });
@@ -106,13 +106,6 @@ test("every learning link is https", () => Object.entries(SKILLS).forEach(([name
 test("jobs outside the chosen areas need two matching skills and enough German", () => {
   const far = more => job(["Python", "SQL"], { a: ["fin"], ...more });
   assert.equal(nearby([far(), far({ g: 5 }), far({ s: ["Python"] }), job(["Python", "SQL"])], me(["Python", "SQL"])).length, 1);
-});
-
-test("search words use the chosen types, areas and skills", () => {
-  const words = searchWords(me(["Python", "Excel"]), []);
-  assert.deepEqual(words, ["Working student Data", "Working student Python"]);
-  assert.deepEqual(searchWords(me(["Python"], { german: 4 }), []), ["Werkstudent Data", "Werkstudent Python"]);
-  for (const k of Object.keys(KINDS)) for (const a of Object.keys(AREAS)) assert.ok(searchWords(me([], { kinds: new Set([k]), areas: new Set([a]) }), []).every(w => !w.includes("undefined")));
 });
 
 test("English level in ads and CVs", () => {
