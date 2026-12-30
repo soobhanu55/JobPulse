@@ -5,10 +5,10 @@ on:
   workflow_dispatch:
 permissions:
   contents: write
-concurrency: jobs
 
 jobs:
   update:
+    concurrency: jobs
     runs-on: ubuntu-latest
     timeout-minutes: 100
     steps:
@@ -23,3 +23,22 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add site/jobs.json seen.json skipped.json
           git diff --cached --quiet || (git commit -m "Update job list" && git pull --rebase && git push)
+
+  # GitHub often starts scheduled runs hours late or not at all, so each run starts the next one.
+  # The environment "pause" holds this job for 90 minutes without using a machine.
+  next:
+    needs: update
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    environment:
+      name: pause
+      deployment: false
+    concurrency:
+      group: next
+      cancel-in-progress: true
+    permissions:
+      actions: write
+    steps:
+      - run: gh workflow run jobs.yml --repo ${{ github.repository }}
+        env:
+          GH_TOKEN: ${{ github.token }}
