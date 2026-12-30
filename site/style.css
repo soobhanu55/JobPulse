@@ -107,6 +107,8 @@ footer span + span { display: flex; gap: 1rem; }
 #views { display: flex; gap: .25rem; margin-left: 1rem; }
 #views button { padding: .4375rem .9375rem; border-radius: 10px; font-weight: 600; }
 #views button:hover { background: #fff3; }
+#home { display: flex; align-items: center; gap: .375rem; }
+#home svg { width: 1.25em; height: 1.25em; fill: currentColor; }
 #views [aria-pressed=true] { background: var(--paper) !important; color: var(--ink); }
 #app { max-width: 80rem; margin: auto; padding: clamp(1.25rem, 3.4vh, 2.25rem) clamp(1rem, 3vw, 2.5rem) 3rem; display: grid; gap: 1.25rem; min-height: calc(100dvh - 7rem); align-content: start; }
 .title h1 { font-size: clamp(1.75rem, 3vw, 2.625rem); font-weight: 820; letter-spacing: -.025em; }
@@ -219,7 +221,7 @@ noscript { padding: 1.25rem; font-weight: 700; }
   .start { padding-bottom: 5.5rem; }
   .start #go { position: fixed; z-index: 2; left: 1rem; right: 1rem; bottom: .875rem; box-shadow: 0 6px 24px #0d1b5259; }
   .links { gap: 1rem; font-size: .9375rem; }
-  #edit span { display: none; }
+  #edit span, #home span { display: none; }
   #views button { padding: .375rem .625rem; font-size: .9375rem; }
   footer { flex-direction: column; }
   #list li, #list .plain { grid-template-columns: minmax(0, 1fr); gap: .75rem; padding: .75rem; }
