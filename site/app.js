@@ -41,11 +41,13 @@ const fail = message => { $("error").textContent = message; };
 // Back goes one step up: from a window to its page, from Learn or Skills to the jobs, from the jobs to the front page.
 const STEP = { start: 0, jobs: 1, learn: 2, skills: 2 };
 const place = () => ({ at: "start", win: [], y: 0, ...history.state }), depth = () => STEP[place().at] + place().win.length;
+// On the results pages only the list moves. On a low screen the whole page does.
+const scroller = () => { const box = page === "jobs" ? $("scroll") : page === "start" ? null : $(page); return box && getComputedStyle(box).overflowY === "auto" ? box : document.scrollingElement; };
 let page = "start", light = null; // light: which jobs shine on the map
 function go(at) {
   const steps = STEP[at] - depth();
   if (steps < 0) return history.go(steps); // popstate shows it
-  if (steps) history.replaceState({ ...place(), y: scrollY }, "");
+  if (steps) history.replaceState({ ...place(), y: scroller().scrollTop }, "");
   history[steps ? "pushState" : "replaceState"]({ at }, "");
   show();
 }
@@ -60,7 +62,7 @@ function show() {
   $("form").hidden = at !== "start"; $("app").hidden = at === "start";
   for (const v of Object.keys(VIEWS)) $(v).hidden = v !== at;
   $("views").querySelectorAll("[value]").forEach(b => b.setAttribute("aria-pressed", b.value === at));
-  scrollTo(0, y);
+  scroller().scrollTo(0, y);
   $("spot").hidden = true;
   if (at === "start") lightUp();
 }
@@ -95,7 +97,7 @@ function run(skills, city = "") {
   $("city").replaceChildren(el("option", {}, city)); // a city picked on the map
   before = me;
   me = profile(skills);
-  render(true); go("jobs"); scrollTo(0, 0);
+  render(true); go("jobs"); scroller().scrollTo(0, 0);
   $("headline").focus({ preventScroll: true });
 }
 
@@ -147,7 +149,7 @@ function render(first) {
   const town = $("city").value, here = all.filter(r => !town || r.job.ci.includes(town)), fits = here.filter(r => r.good).length, reach = here.filter(r => !r.good && r.short <= 0).length;
   $("headline").textContent = me.plain ? `${plural(reach + fits, "job")}${what ? ` for ${what}` : town ? "" : " for students"}${town ? ` in ${town}` : ""}${reach + fits < here.length ? " in your languages" : ""}` : fits ? `${plural(fits, "job")} ${town ? `in ${town} ` : ""}${fits === 1 ? "fits" : "fit"} you well` : reach ? `${plural(reach, "job")} within reach` : "Nothing close right now";
   $("about").textContent = [!me.plain && what, me.kinds.size < Object.keys(KINDS).length && [...me.kinds].map(k => KINDS[k]).join(", "), me.knows.german && `German ${LEVELS[me.german]}`, me.knows.english && `English ${LEVELS[me.english]}`, ...Object.entries(me.langs).slice(0, 3).map(([s, l]) => `${s} ${LEVELS[l]}`)].filter(Boolean).join(" · ");
-  $("groups").replaceChildren(...Object.entries(names).filter(([key]) => !me.plain || sets[key].length).map(([key, name]) => { const b = button(`${name} `, () => { group = key; shown = PAGE; render(); }, { disabled: !sets[key].length }); b.append(el("b", {}, number(sets[key].length))); b.setAttribute("aria-pressed", group === key); return b; }));
+  $("groups").replaceChildren(...Object.entries(names).filter(([key]) => !me.plain || sets[key].length).map(([key, name]) => { const b = button(`${name} `, () => { group = key; shown = PAGE; render(); scroller().scrollTo(0, 0); }, { disabled: !sets[key].length }); b.append(el("b", {}, number(sets[key].length))); b.setAttribute("aria-pressed", group === key); return b; }));
   const asks = jobs.filter(j => j.g > 0).length;
   $("hint").replaceChildren(!all.length ? "We have no job like this right now. Try another word or field."
     : me.plain ? el("span", {}, "Want to see how well you fit? ", button("Add your CV", () => $("edit").click(), { className: "link" }), " and every job gets a score.")
@@ -282,6 +284,10 @@ $("sample").onclick = () => { cvText = SAMPLE; $("fileName").textContent = "Samp
 $("home").onclick = () => go("start");
 document.querySelector(".logo").onclick = e => { if (!e.ctrlKey && !e.metaKey && !e.shiftKey) { e.preventDefault(); go("start"); } };
 $("edit").onclick = () => { fail(""); addEventListener("popstate", () => $("wish").focus({ preventScroll: true }), { once: true }); go("start"); };
+addEventListener("wheel", e => { // the wheel moves the list wherever the pointer is
+  const box = scroller();
+  if (page !== "start" && box !== document.scrollingElement && !box.contains(e.target) && !e.target.closest("dialog, select")) box.scrollBy(0, e.deltaMode ? e.deltaY * 32 : e.deltaY);
+}, { passive: true });
 $("more").onclick = () => { shown += PAGE; render(); };
 $("city").onchange = $("noGerman").onchange = $("myLang").onchange = $("since").onchange = () => { shown = PAGE; render(); };
 $("share").onclick = async () => {
@@ -402,7 +408,7 @@ for (const id of ["german", "english", "other"]) $(id).append(...LEVELS.slice(id
 $("views").append(...Object.entries(VIEWS).map(([value, name]) => button(name, () => go(value), { value })));
 try {
   await loadJobs();
-  light = drawMap($("sky"), $("map"), jobs, { halo: $("halo"), spot: showSpot, pick: city => run(mySkills(), city) });
+  light = drawMap($("sky"), $("map"), jobs, { ground: $("ground"), spot: showSpot, pick: city => run(mySkills(), city) });
   $("map").classList.toggle("none", !light); $("form").classList.toggle("flat", !light);
   const saved = store.load();
   remember = $("keep").checked = !!saved;
