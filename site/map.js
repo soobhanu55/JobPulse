@@ -62,7 +62,7 @@ export function drawMap(canvas, frame, jobs, { spot, pick }) {
   if (!setUp()) return null;
 
   const calm = matchMedia("(prefers-reduced-motion: reduce)");
-  let quality = 2, light = 1, rise = 0, hot = -1, turn = 0, aim = 0, clock = 0, last = 0, used = performance.now(), running = 0, slow = [], wide = 0, high = 0, size = 0, middle = [0, 0];
+  let quality = 2, light = 1, rise = 0, hot = -1, turn = 0, aim = 0, over = false, clock = 0, last = 0, used = performance.now(), running = 0, slow = [], wide = 0, high = 0, size = 0, middle = [0, 0], shining = null; // the cities with a matching job, or null for all
   const still = () => calm.matches || !quality;
 
   function fit() {
@@ -92,7 +92,7 @@ export function drawMap(canvas, frame, jobs, { spot, pick }) {
     if (still()) { light = rise = 1; return draw(); }
     clock += gone / 1000 * Math.min(1, (30000 - idle) / 6000); // comes to rest softly
     light = Math.min(1, light + gone / 450); rise = Math.min(1, rise + gone / 2200);
-    turn += (aim + Math.sin(clock * .25) * .1 - turn) * Math.min(1, gone / 260);
+    if (!over) turn += (aim + Math.sin(clock * .25) * .1 - turn) * Math.min(1, gone / 260);
     draw(); wake();
   }
   function wake() { if (!running) running = requestAnimationFrame(tick); }
@@ -102,6 +102,7 @@ export function drawMap(canvas, frame, jobs, { spot, pick }) {
     const box = canvas.getBoundingClientRect(), x = e.clientX - box.left, y = e.clientY - box.top, c = Math.cos(turn), s = Math.sin(turn);
     let best = -1, close = 26;
     names.forEach((name, i) => {
+      if (shining && !shining.has(name)) return;
       const [hx, hz] = CITY[name], tall = Math.floor(count[name] / base(room[name]) ** 2) * STEP, px = hx * c + hz * s, pz = hz * c - hx * s;
       const at = h => { const k = 3.4 / (3.4 - (h * Math.sin(TILT) + pz * Math.cos(TILT))); return [middle[0] + px * k * size, middle[1] - (h * Math.cos(TILT) - pz * Math.sin(TILT)) * k * size]; };
       const [fx, fy] = at(0), [tx, ty] = at(tall), t = Math.max(0, Math.min(1, (y - fy) / (ty - fy || 1))), far = Math.hypot(x - fx - (tx - fx) * t, y - fy - (ty - fy) * t) - Math.min(8, count[name] / 12);
@@ -110,9 +111,10 @@ export function drawMap(canvas, frame, jobs, { spot, pick }) {
     return best;
   }
   const point = e => { hot = under(e); frame.classList.toggle("hit", hot >= 0); spot(names[hot], e.clientX, e.clientY); };
-  addEventListener("pointermove", e => { if (e.pointerType !== "touch") aim = (e.clientX / innerWidth - .5) * .7; move(); }, { passive: true });
+  addEventListener("pointermove", e => { if (e.pointerType !== "touch" && !over) aim = (e.clientX / innerWidth - .5) * .7; move(); }, { passive: true });
   frame.addEventListener("pointermove", point); frame.addEventListener("pointerdown", point);
-  frame.addEventListener("pointerleave", () => { hot = -1; spot(); });
+  frame.addEventListener("pointerenter", e => { over = e.pointerType !== "touch"; }); // the map stands still while the pointer picks a city
+  frame.addEventListener("pointerleave", () => { over = false; hot = -1; spot(); });
   frame.addEventListener("click", e => { hot = under(e); if (hot >= 0) { const name = names[hot]; hot = -1; spot(); pick(name); } });
   addEventListener("keydown", move); document.addEventListener("visibilitychange", move); calm.addEventListener("change", move);
   new ResizeObserver(() => { fit(); move(); }).observe(frame); // also when the front page opens again
@@ -120,6 +122,7 @@ export function drawMap(canvas, frame, jobs, { spot, pick }) {
   fit(); move();
 
   return function lightUp(chosen) { // a Set of jobs, or nothing for all
+    shining = chosen && new Set(placed.filter(j => chosen.has(j)).map(cityOf));
     placed.forEach((j, i) => { lit[2 * i] += (lit[2 * i + 1] - lit[2 * i]) * light; lit[2 * i + 1] = !chosen || chosen.has(j) ? 1 : 0; });
     gl.bindBuffer(gl.ARRAY_BUFFER, buffers.lit); gl.bufferSubData(gl.ARRAY_BUFFER, 0, lit); light = 0; move();
   };
