@@ -15,7 +15,9 @@
 .hide { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 html { background: var(--ground); font-size: clamp(16px, .36vw + 10.4px, 20px); }
 body { font: 1rem/1.45 Archivo, system-ui, sans-serif; color: var(--ink); }
-#sky { position: fixed; inset: 0; width: 100%; height: 100vh; height: 100lvh; z-index: -1; pointer-events: none; background: radial-gradient(65% 70% at 74% 48%, #2a2415, #12110f 55%, var(--ground)), var(--ground); }
+body::before { content: ""; position: fixed; inset: 0; height: 100lvh; z-index: -1; background: var(--ground); }
+.start::before { background: radial-gradient(65% 70% at 74% 48%, #2a2415, #12110f 55%, var(--ground)); }
+#sky { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 h1, h2, h3, .logo { font-stretch: 112%; line-height: 1.14; letter-spacing: -.015em; }
 h2 { font-size: 1.375rem; font-weight: 750; }
 h3 { font-size: 1rem; font-weight: 700; }
@@ -90,7 +92,7 @@ footer span + span { display: flex; gap: 1rem; }
 .hero h1 { font-size: 3.75rem; font-weight: 850; font-stretch: 120%; line-height: .98; letter-spacing: -.035em; }
 .hero h1 span, #map b { background: var(--gold); background-clip: text; -webkit-background-clip: text; color: transparent; }
 .hero p { margin-top: .375rem; font-size: 1.125rem; color: var(--soft); }
-#map { grid-column: 2; grid-row: 1 / span 4; touch-action: pan-y; }
+#map { position: relative; grid-column: 2; grid-row: 1 / span 4; touch-action: pan-y; }
 #map.hit { cursor: pointer; }
 #map.none { display: none; }
 #form.flat { grid-template-columns: minmax(0, 60rem); justify-content: center; }
