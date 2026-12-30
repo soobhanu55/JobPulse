@@ -80,13 +80,13 @@ function profile(skills) { // nothing is required: a wish, a field or a CV each 
 const mySkills = () => new Set([...findSkills(`${cvText}\n${$("skillsText").value}`), ...added]);
 
 // The picture behind the page: the jobs that match are bright, the others step back.
-const lightUp = () => { const p = profile(new Set()); map?.light(p.want || p.areas.size || p.kinds.size < Object.keys(KINDS).length ? new Set(browse(jobs, p).map(r => r.job)) : null); };
+let spotted = "";
+const lightUp = () => { spotted = ""; showPicks(); const p = profile(new Set()); map?.light(p.want || p.areas.size || p.kinds.size < Object.keys(KINDS).length ? new Set(browse(jobs, p).map(r => r.job)) : null); };
 const lightList = () => map?.light(new Set(inGroup.map(r => r.job)));
 function showSpot(city, x, y) { // the name of the city below the pointer
   $("spot").hidden = !city;
   if (!city) return;
-  const n = browse(jobs, profile(new Set())).filter(r => r.job.ci.includes(city)).length;
-  $("spot").replaceChildren(el("b", {}, city), ` ${plural(n, "job")}`);
+  if (city !== spotted) $("spot").replaceChildren(el("b", {}, spotted = city), ` ${plural(browse(jobs, profile(new Set())).filter(r => r.job.ci.includes(city)).length, "job")}`); // counted once for each city
   $("spot").style.transform = `translate(${Math.min(x + 14, innerWidth - $("spot").offsetWidth - 8)}px, ${y - 44}px)`;
 }
 
@@ -177,7 +177,7 @@ const change = (s, on) => { const skills = new Set(me.skills); for (const set of
 function showFew({ more }) { // only for a CV with very few skills
   const few = !me.plain && me.skills.size < 4 && more.length;
   $("few").hidden = !few;
-  if (few) $("few").replaceChildren(el("p", {}, el("b", {}, `We found only ${plural(me.skills.size, "skill")} in your CV. `), "Do you also know any of these?"), el("p", { className: "tags" }, ...more.map(s => button(`${s} +`, () => change(s, true), { className: "add" }))));
+  if (few) $("few").replaceChildren(el("p", {}, el("b", {}, cvText ? `We found only ${plural(me.skills.size, "skill")} in your CV. ` : `Only ${plural(me.skills.size, "skill")} so far. `), "Do you also know any of these?"), el("p", { className: "tags" }, ...more.map(s => button(`${s} +`, () => change(s, true), { className: "add" }))));
 }
 
 function showLearn({ next, later, open, german }, all) {
@@ -224,7 +224,6 @@ async function takeFile(file) {
   } catch (e) {
     cvText = "";
     $("fileName").textContent = "Drop your CV here";
-    $("typed").open = true;
     fail(e.message);
   }
   $("file").value = ""; // so the same file can be chosen again after an edit
@@ -247,6 +246,7 @@ function fillFrom(text) { // show the student what we found, so it can be correc
   const asked = s => jobs.filter(j => s in (j.l ?? {})).length, third = Object.keys(cvLangs).sort((a, b) => asked(b) - asked(a) || cvLangs[b] - cvLangs[a])[0];
   if (third) { $("otherName").value = third; level("other", cvLangs[third]); showThird(); }
   lightUp();
+  $("noCv").textContent = "No CV? Type your skills";
   $("found").textContent = `Found: ${[plural(skills.size, "skill"), german !== null && `German ${LEVELS[german]}`, english !== null && `English ${LEVELS[english]}`, ...Object.entries(cvLangs).map(([s, l]) => `${s} ${LEVELS[l]}`)].filter(Boolean).join(", ")}`;
 }
 
@@ -260,6 +260,20 @@ $("wish").oninput = () => { dim(); clearTimeout(typing); typing = setTimeout(lig
 $("file").onchange = e => takeFile(e.target.files[0]);
 $("areas").onchange = () => { ownAreas = true; lightUp(); };
 $("kinds").onchange = lightUp;
+$("langSet").onchange = () => showPicks();
+$("noCv").onclick = () => openWindow("typed");
+$("typed").addEventListener("close", () => { const n = mySkills().size; $("noCv").textContent = !cvText && n ? `You typed ${plural(n, "skill")}` : "No CV? Type your skills"; });
+
+// On small screens the choices open in a window, so the front page needs no scrolling. The same boxes move there and back.
+const PICKS = { areaSet: "Pick your fields", kindSet: "Type of job", langSet: "Your languages" };
+function showPicks() {
+  const levels = ["german", "english"].map(id => [id, level(id)]).filter(([, l]) => l !== undefined).map(([id, l]) => `${id === "german" ? "DE" : "EN"} ${LEVELS[l].slice(0, 2).replace("No", "0")}`);
+  const say = { areaSet: ["Fields", picked($("areas")).size || ""], kindSet: ["Job type", picked($("kinds")).size || ""], langSet: ["Languages", levels.join(" ")] };
+  $("picks").querySelectorAll("button").forEach(b => { const [name, now] = say[b.value]; b.replaceChildren(now && b.value === "langSet" ? now : name, now && b.value !== "langSet" ? el("b", {}, now) : ""); b.classList.toggle("on", !!now); });
+}
+$("picks").onclick = e => { const id = e.target.closest("button")?.value; if (!id) return; $("pickTitle").textContent = PICKS[id]; $("pickBox").append($(id)); openWindow("pick"); };
+$("pick").addEventListener("close", () => { for (const id of Object.keys(PICKS)) $("picks").before($(id)); });
+matchMedia("(max-width: 70rem), (max-height: 40rem)").addEventListener("change", () => $("pick").close());
 for (const type of ["dragover", "dragleave", "drop"]) document.addEventListener(type, e => { // the whole page takes the CV
   e.preventDefault();
   $("drop").classList.toggle("over", type === "dragover");

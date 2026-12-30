@@ -31,7 +31,7 @@ void main() {
   bool job = city > -1.5;
   gl_PointSize = dot * k * (job ? mix(.62, 1.15, on) : .55) * (1. + near * .35);
   float far = smoothstep(-3.6, -1.2, depth);
-  paint = job ? vec4(mix(mix(vec3(.45, .56, 1.), color, .6 * step(.5, to)), color * (.86 + .3 * p.y), max(on, near)), mix(.5, 1., max(on, .7 * step(.5, to))) * far) : vec4(.62, .72, 1., .5 * far);
+  paint = job ? vec4(mix(mix(vec3(.4, .41, .47), color, .6 * step(.5, to)), color * (.86 + .3 * p.y), max(on, near)), mix(.5, 1., max(on, .7 * step(.5, to))) * far) : vec4(.72, .74, .8, .42 * far);
 }`;
 const PIXEL = `precision mediump float; varying vec4 paint; void main() { float d = length(gl_PointCoord - .5); if (d > .5) discard; gl_FragColor = vec4(paint.rgb, 1.) * (paint.a * smoothstep(.5, .4, d)); }`;
 
@@ -88,8 +88,8 @@ export function drawMap(canvas, frame, jobs, { spot, pick }) {
   }
   function camera(page) { // where the picture stands on the screen
     if (page !== "start") return SHAPES[page] === 1 ? { x: wide / 2, y: high * .62, size: Math.max(wide * .3, 330), tilt: .36, turn: 0 } : { x: wide * .5, y: high * .86, size: Math.max(wide * .26, 250), tilt: .3, turn: -.35 };
-    const box = frame.getBoundingClientRect();
-    return { x: box.left + box.width / 2, y: box.top + (box.height - 24) * .55, size: Math.min(box.width / 1.62, (box.height - 24) / 2.12), tilt: 1, turn: 0 };
+    const box = frame.getBoundingClientRect(), tall = box.height - frame.firstElementChild.offsetHeight; // the words stand above the map
+    return { x: box.left + box.width / 2, y: box.bottom - tall * .46, size: Math.min(box.width / 1.62, tall / 2.05), tilt: 1, turn: 0 };
   }
   function draw() {
     const e = ease(change), a = from === to || change === 1 ? null : camera(from), b = camera(to), mix = k => a ? a[k] + (b[k] - a[k]) * e : b[k];
