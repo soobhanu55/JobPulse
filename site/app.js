@@ -1,5 +1,6 @@
 import { AREAS, KINDS, LANGS, LEVELS, SKILLS, advise, browse, englishInCv, findSkills, germanInCv, languageNamed, languagesInCv, nearby, norm, rank, readAd, score, suggestAreas, wanted, withSkills } from "./match.js";
 import { readCv } from "./cv.js";
+import { drawMap, FAMILY, familyOf } from "./map.js";
 import { cleanTitle, cvWords, groupOf, inCv } from "./words.js";
 
 const $ = id => document.getElementById(id), DAY = 864e5, PAGE = 20, KEY = "jobpulse", SAFE_LINK = /^https:\/\//;
@@ -32,17 +33,6 @@ async function loadJobs() {
   jobs = all.filter(j => (!j.d || j.d > oldest) && SAFE_LINK.test(j.u));
   updated = at.slice(0, 10);
   $("stock").textContent = `${plural(jobs.length, "open job")} in Germany, ${number(jobs.filter(j => j.d && age(j.d) < 7).length)} new this week.`;
-  showPulse();
-}
-
-// One bar for each of the last 30 days, with the jobs posted that day.
-function showPulse() {
-  const svg = (tag, props, ...kids) => { const e = document.createElementNS("http://www.w3.org/2000/svg", tag); for (const [k, v] of Object.entries(props)) e.setAttribute(k, v); e.append(...kids); return e; };
-  const days = Array(30).fill(0);
-  for (const j of jobs) if (j.d && age(j.d) >= 0 && age(j.d) < 30) days[29 - age(j.d)]++;
-  const top = Math.max(...days, 1), bar = (n, i) => svg("rect", { x: i * 10, y: 60 - Math.max(3, n / top * 60), width: 6, height: Math.max(3, n / top * 60), rx: 3 });
-  $("pulse").replaceChildren(svg("svg", { viewBox: "0 0 296 60", role: "img", "aria-label": `Open jobs by the day they were posted. Most on one day: ${top}.` }, ...days.map(bar)), el("figcaption", {}, el("span", {}, "30 days ago"), el("span", {}, "Open jobs by posting day"), el("span", {}, "today")));
-  $("pulse").hidden = false;
 }
 
 const fail = message => { $("error").textContent = message; };
@@ -50,7 +40,7 @@ const fail = message => { $("error").textContent = message; };
 // Back goes one step up: from a window to its page, from Learn or Skills to the jobs, from the jobs to the front page.
 const STEP = { start: 0, jobs: 1, learn: 2, skills: 2 };
 const place = () => ({ at: "start", win: [], y: 0, ...history.state }), depth = () => STEP[place().at] + place().win.length;
-let page = "start";
+let page = "start", map = null, inGroup = [];
 function go(at) {
   const steps = STEP[at] - depth();
   if (steps < 0) return history.go(steps); // popstate shows it
@@ -70,6 +60,8 @@ function show() {
   for (const v of Object.keys(VIEWS)) $(v).hidden = v !== at;
   $("views").querySelectorAll("[value]").forEach(b => b.setAttribute("aria-pressed", b.value === at));
   scrollTo(0, y);
+  map?.show(at);
+  at === "start" ? lightUp() : lightList();
 }
 function openWindow(id) {
   history.pushState({ ...place(), win: [...place().win, id] }, "");
@@ -87,8 +79,20 @@ function profile(skills) { // nothing is required: a wish, a field or a CV each 
 }
 const mySkills = () => new Set([...findSkills(`${cvText}\n${$("skillsText").value}`), ...added]);
 
-function run(skills) {
+// The picture behind the page: the jobs that match are bright, the others step back.
+const lightUp = () => { const p = profile(new Set()); map?.light(p.want || p.areas.size || p.kinds.size < Object.keys(KINDS).length ? new Set(browse(jobs, p).map(r => r.job)) : null); };
+const lightList = () => map?.light(new Set(inGroup.map(r => r.job)));
+function showSpot(city, x, y) { // the name of the city below the pointer
+  $("spot").hidden = !city;
+  if (!city) return;
+  const n = browse(jobs, profile(new Set())).filter(r => r.job.ci.includes(city)).length;
+  $("spot").replaceChildren(el("b", {}, city), ` ${plural(n, "job")}`);
+  $("spot").style.transform = `translate(${Math.min(x + 14, innerWidth - $("spot").offsetWidth - 8)}px, ${y - 44}px)`;
+}
+
+function run(skills, city = "") {
   fail("");
+  $("city").replaceChildren(el("option", {}, city)); // a city picked on the map
   before = me;
   me = profile(skills);
   render(true); go("jobs"); scrollTo(0, 0);
@@ -121,7 +125,7 @@ const fresh = r => r.job.d && age(r.job.d) < 3 ? el("span", { className: "new" }
 const open = r => el("a", { className: "open", href: r.job.u, target: "_blank", rel: "noopener noreferrer", ariaLabel: `Open the job: ${r.job.t}` }, "Open the job");
 const card = r => el("li", { className: me.plain ? "plain" : r.good ? "good" : r.short > 0 ? "far" : "near" }, me.plain ? "" : scoreBox(r),
   el("div", { className: "body" }, el("h2", {}, el("a", { href: r.job.u, target: "_blank", rel: "noopener noreferrer" }, r.job.t)),
-    el("p", { className: "who" }, el("b", {}, r.job.co), ` · ${[r.job.ci.slice(0, 3).join(", "), r.job.k.map(k => KINDS[k]).join(", "), posted(r.job.d)].join(" · ")} `, fresh(r)),
+    el("p", { className: "who" }, el("i", { className: familyOf(r.job) }), el("b", {}, r.job.co), ` · ${[r.job.ci.slice(0, 3).join(", "), r.job.k.map(k => KINDS[k]).join(", "), posted(r.job.d)].join(" · ")} `, fresh(r)),
     ...(me.plain ? [chips("Asks for", r.job.s, "miss"), el("p", { className: "lang" }, languages(r))] : facts(r))),
   el("div", { className: "right" }, me.plain ? "" : bars(r), open(r), el("p", { className: "acts" }, listButton(r.job), button("Words for your CV", () => showWords(r.job), { className: "link" }))));
 
@@ -140,8 +144,8 @@ function render(first) {
   if (first || !sets[group]?.length) group = Object.keys(names).find(g => sets[g].length) ?? Object.keys(names)[0];
 
   const what = me.want ? me.want.terms.join(", ") : [...me.areas].map(a => AREAS[a]).slice(0, 3).join(", ") + (me.areas.size > 3 ? ` +${me.areas.size - 3}` : "");
-  const fits = all.filter(r => r.good).length, reach = all.filter(r => !r.good && r.short <= 0).length;
-  $("headline").textContent = me.plain ? `${plural(reach + fits, "job")}${what ? ` for ${what}` : " for students"}${reach + fits < all.length ? " in your languages" : ""}` : fits ? `${plural(fits, "job")} ${fits === 1 ? "fits" : "fit"} you well` : reach ? `${plural(reach, "job")} within reach` : "Nothing close right now";
+  const town = $("city").value, here = all.filter(r => !town || r.job.ci.includes(town)), fits = here.filter(r => r.good).length, reach = here.filter(r => !r.good && r.short <= 0).length;
+  $("headline").textContent = me.plain ? `${plural(reach + fits, "job")}${what ? ` for ${what}` : town ? "" : " for students"}${town ? ` in ${town}` : ""}${reach + fits < here.length ? " in your languages" : ""}` : fits ? `${plural(fits, "job")} ${town ? `in ${town} ` : ""}${fits === 1 ? "fits" : "fit"} you well` : reach ? `${plural(reach, "job")} within reach` : "Nothing close right now";
   $("about").textContent = [!me.plain && what, me.kinds.size < Object.keys(KINDS).length && [...me.kinds].map(k => KINDS[k]).join(", "), me.knows.german && `German ${LEVELS[me.german]}`, me.knows.english && `English ${LEVELS[me.english]}`, ...Object.entries(me.langs).slice(0, 3).map(([s, l]) => `${s} ${LEVELS[l]}`)].filter(Boolean).join(" · ");
   $("groups").replaceChildren(...Object.entries(names).filter(([key]) => !me.plain || sets[key].length).map(([key, name]) => { const b = button(`${name} `, () => { group = key; shown = PAGE; render(); }, { disabled: !sets[key].length }); b.append(el("b", {}, number(sets[key].length))); b.setAttribute("aria-pressed", group === key); return b; }));
   const asks = jobs.filter(j => j.g > 0).length;
@@ -154,6 +158,7 @@ function render(first) {
   const newer = newSince ? all.filter(r => isNew(r.job)) : [];
   $("since").querySelector("[value=visit]").hidden = !newer.length;
   if (newer.length && !since) $("hint").prepend(el("b", {}, `${plural(newer.length, "new job")} since ${dayName(newSince)}${newer.some(r => r.good) && !me.plain ? `, ${number(newer.filter(r => r.good).length)} fit you well` : ""}. `), button("Show them", () => { $("since").value = "visit"; shown = PAGE; render(true); }, { className: "link" }), " ");
+  inGroup = sets[group]; if (page !== "start") lightList();
   $("list").replaceChildren(...sets[group].slice(0, shown).map(card));
   $("more").hidden = sets[group].length <= shown;
   $("views").querySelector("[value=skills]").hidden = me.plain;
@@ -241,6 +246,7 @@ function fillFrom(text) { // show the student what we found, so it can be correc
   cvLangs = languagesInCv(text);
   const asked = s => jobs.filter(j => s in (j.l ?? {})).length, third = Object.keys(cvLangs).sort((a, b) => asked(b) - asked(a) || cvLangs[b] - cvLangs[a])[0];
   if (third) { $("otherName").value = third; level("other", cvLangs[third]); showThird(); }
+  lightUp();
   $("found").textContent = `Found: ${[plural(skills.size, "skill"), german !== null && `German ${LEVELS[german]}`, english !== null && `English ${LEVELS[english]}`, ...Object.entries(cvLangs).map(([s, l]) => `${s} ${LEVELS[l]}`)].filter(Boolean).join(", ")}`;
 }
 
@@ -249,9 +255,11 @@ $("form").onsubmit = e => {
   run(mySkills());
 };
 const dim = () => $("areaSet").classList.toggle("dim", !!wanted($("wish").value));
-$("wish").oninput = dim;
+let typing;
+$("wish").oninput = () => { dim(); clearTimeout(typing); typing = setTimeout(lightUp, 200); };
 $("file").onchange = e => takeFile(e.target.files[0]);
-$("areas").onchange = () => { ownAreas = true; };
+$("areas").onchange = () => { ownAreas = true; lightUp(); };
+$("kinds").onchange = lightUp;
 for (const type of ["dragover", "dragleave", "drop"]) document.addEventListener(type, e => { // the whole page takes the CV
   e.preventDefault();
   $("drop").classList.toggle("over", type === "dragover");
@@ -375,12 +383,14 @@ function showWords(job) {
 $("openCheck").onclick = showCheck;
 $("pasteGo").onclick = checkAd;
 
-for (const [box, options] of [[$("areas"), AREAS], [$("kinds"), KINDS]]) box.append(...Object.entries(options).map(([value, text]) => el("label", { className: "chip" }, el("input", { type: "checkbox", value }), el("span", {}, text))));
+for (const [box, options] of [[$("areas"), AREAS], [$("kinds"), KINDS]]) box.append(...Object.entries(options).map(([value, text]) => el("label", { className: box.id === "areas" ? `chip ${FAMILY[value] ?? "folk"}` : "chip" }, el("input", { type: "checkbox", value }), el("span", {}, text))));
 $("langNames").append(...Object.keys(LANGS).map(value => el("option", { value })));
 for (const id of ["german", "english", "other"]) $(id).append(...LEVELS.slice(id === "other" ? 1 : 0).map((text, i) => el("label", { className: "chip" }, el("input", { type: "radio", name: id, value: LEVELS.indexOf(text) }), el("span", { title: text }, text.replace(" / native", "")))));
 $("views").append(...Object.entries(VIEWS).map(([value, name]) => button(name, () => go(value), { value })));
 try {
   await loadJobs();
+  map = drawMap($("sky"), $("map"), jobs, { spot: showSpot, pick: city => run(mySkills(), city) });
+  $("map").classList.toggle("none", !map); $("form").classList.toggle("flat", !map);
   const saved = store.load();
   remember = $("keep").checked = !!saved;
   visit(); showMine();

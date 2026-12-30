@@ -4,13 +4,14 @@
 
 **[Open JobPulse](https://jobpulse-students.vercel.app)**
 
-[![JobPulse showing jobs with a score, matching skills and what to learn next](docs/screenshot.png)](https://jobpulse-students.vercel.app)
+[![The front page: a map of Germany made of open jobs, next to the search](docs/screenshot.png)](https://jobpulse-students.vercel.app)
 
 I built this after applying to hundreds of student jobs myself. Most of the time went into finding out, ad by ad, whether I could apply at all.
 
 ## What it does
 
 - Shows working student jobs, internships, theses, side jobs and first jobs in Germany **from the last 30 days**, in 18 career areas from law to logistics
+- Opens with a map of Germany built from the jobs themselves: every dot is one open ad, cities become towers, chosen fields light up, and a click on a city shows its jobs. It is drawn with plain WebGL, uses fewer pixels on slow devices, and the site works the same without it
 - With a CV, scores each job from 0 to 100 and says why: skills you have, skills you miss, German and English level
 - Lists the words of each ad that belong in a CV for it, with or without your CV: the job title, skills exactly as the ad writes them, tasks, fields of study and ways of working. With a CV it marks the ones already there, and one click copies the rest
 - Counts which missing skill would open the most jobs, and links to a page to start learning it
