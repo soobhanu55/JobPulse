@@ -1,3 +1,4 @@
+/*! JobPulse, © 2026 Bhanu Prakash. All rights reserved. */
 @font-face { font-family: Archivo; src: url(fonts/archivo.woff2) format("woff2"); font-weight: 100 900; font-stretch: 62% 125%; font-display: swap; }
 
 /* All colors of the site: black with silver and gold, and jewel colors for everything to click or compare */
@@ -93,7 +94,8 @@ footer span + span { display: flex; gap: 1rem; }
 .hero h1 span, #map b { background: var(--gold); background-clip: text; -webkit-background-clip: text; color: transparent; }
 .hero p { margin-top: .375rem; font-size: 1.125rem; color: var(--soft); }
 #map { position: relative; grid-column: 2; grid-row: 1 / span 4; touch-action: pan-y; }
-#map::before { content: ""; position: absolute; z-index: -1; inset: -3% max(-4vw, -3rem) -6%; background: url(dust.webp) center / 100% 100%; }
+.light { position: absolute; z-index: -1; inset: -3% max(-4vw, -3rem) -6%; overflow: hidden; pointer-events: none; } /* the golden light lies on the ground of the map and turns with it */
+#halo { position: absolute; will-change: transform; }
 #map.hit { cursor: pointer; }
 #map.none { display: none; }
 #form.flat { grid-template-columns: minmax(0, 60rem); justify-content: center; }

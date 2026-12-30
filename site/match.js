@@ -1,3 +1,4 @@
+/*! JobPulse, © 2026 Bhanu Prakash. All rights reserved. */
 // The matching rules. Used by the website (for CVs and pasted ads) and by collect.js (for the job feed).
 
 export const KINDS = { ws: "Working student", intern: "Internship", thesis: "Thesis", side: "Side job (Minijob)", junior: "First full-time job" };
