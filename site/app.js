@@ -1,3 +1,4 @@
+/*! JobPulse, © 2026 Bhanu Prakash. All rights reserved. */
 import { AREAS, KINDS, LANGS, LEVELS, SKILLS, advise, browse, englishInCv, findSkills, germanInCv, languageNamed, languagesInCv, nearby, norm, rank, readAd, score, suggestAreas, wanted, withSkills } from "./match.js";
 import { readCv } from "./cv.js";
 import { drawMap, FAMILY, familyOf } from "./map.js";
@@ -401,7 +402,7 @@ for (const id of ["german", "english", "other"]) $(id).append(...LEVELS.slice(id
 $("views").append(...Object.entries(VIEWS).map(([value, name]) => button(name, () => go(value), { value })));
 try {
   await loadJobs();
-  light = drawMap($("sky"), $("map"), jobs, { spot: showSpot, pick: city => run(mySkills(), city) });
+  light = drawMap($("sky"), $("map"), jobs, { halo: $("halo"), spot: showSpot, pick: city => run(mySkills(), city) });
   $("map").classList.toggle("none", !light); $("form").classList.toggle("flat", !light);
   const saved = store.load();
   remember = $("keep").checked = !!saved;

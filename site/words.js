@@ -1,3 +1,4 @@
+/*! JobPulse, © 2026 Bhanu Prakash. All rights reserved. */
 // The words of an ad that belong in a CV for it: skills exactly as the ad writes them, and its usual tasks, fields of study and ways of working.
 // Used by collect.js for the job list and by the website for pasted ads.
 import { SKILLS, norm } from "./match.js";
