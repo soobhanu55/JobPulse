@@ -46,12 +46,38 @@ function showPulse() {
 }
 
 const fail = message => { $("error").textContent = message; };
-const screen = name => { document.body.className = name; $("form").hidden = name === "app"; $("app").hidden = name === "start"; scrollTo(0, 0); };
-function view(name) {
-  for (const v of Object.keys(VIEWS)) $(v).hidden = v !== name;
-  $("views").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", b.value === name));
-  scrollTo(0, 0);
+
+// Back goes one step up: from a window to its page, from Learn or Skills to the jobs, from the jobs to the front page.
+const STEP = { start: 0, jobs: 1, learn: 2, skills: 2 };
+const place = () => ({ at: "start", win: [], y: 0, ...history.state }), depth = () => STEP[place().at] + place().win.length;
+let page = "start";
+function go(at) {
+  const steps = STEP[at] - depth();
+  if (steps < 0) return history.go(steps); // popstate shows it
+  if (steps) history.replaceState({ ...place(), y: scrollY }, "");
+  history[steps ? "pushState" : "replaceState"]({ at }, "");
+  show();
 }
+function show() {
+  const { at, win, y } = place();
+  if (at !== "start" && !me) return history.go(-depth()); // after a reload the results are gone
+  if (win.some(id => !$(id).open)) return history.go(-win.length);
+  document.querySelectorAll("dialog[open]").forEach(d => win.includes(d.id) || d.close());
+  if (at === page) return;
+  page = at;
+  document.body.className = at === "start" ? "start" : "app";
+  $("form").hidden = at !== "start"; $("app").hidden = at === "start";
+  for (const v of Object.keys(VIEWS)) $(v).hidden = v !== at;
+  $("views").querySelectorAll("[value]").forEach(b => b.setAttribute("aria-pressed", b.value === at));
+  scrollTo(0, y);
+}
+function openWindow(id) {
+  history.pushState({ ...place(), win: [...place().win, id] }, "");
+  $(id).showModal();
+}
+history.scrollRestoration = "manual";
+addEventListener("popstate", show);
+document.querySelectorAll("dialog").forEach(d => { d.onclose = () => { if (place().win.at(-1) === d.id) history.back(); }; });
 
 function profile(skills) { // nothing is required: a wish, a field or a CV each narrow the list on their own
   const kinds = picked($("kinds")), wish = $("wish").value.trim(), knows = { german: level("german"), english: level("english") }, areas = picked($("areas"));
@@ -65,7 +91,7 @@ function run(skills) {
   fail("");
   before = me;
   me = profile(skills);
-  screen("app"); view("jobs"); render(true);
+  render(true); go("jobs"); scrollTo(0, 0);
   $("headline").focus({ preventScroll: true });
 }
 
@@ -229,10 +255,12 @@ $("areas").onchange = () => { ownAreas = true; };
 for (const type of ["dragover", "dragleave", "drop"]) document.addEventListener(type, e => { // the whole page takes the CV
   e.preventDefault();
   $("drop").classList.toggle("over", type === "dragover");
-  if (type === "drop") { if (me && !$("check").open && !$("words").open) screen("start"); takeFile(e.dataTransfer.files[0]); }
+  if (type === "drop") { if (me && !$("check").open && !$("words").open) go("start"); takeFile(e.dataTransfer.files[0]); }
 });
 $("sample").onclick = () => { cvText = SAMPLE; $("fileName").textContent = "Sample CV"; fillFrom(SAMPLE); };
-$("edit").onclick = () => { fail(""); screen("start"); $("wish").focus({ preventScroll: true }); };
+$("home").onclick = () => go("start");
+document.querySelector(".logo").onclick = e => { if (!e.ctrlKey && !e.metaKey && !e.shiftKey) { e.preventDefault(); go("start"); } };
+$("edit").onclick = () => { fail(""); addEventListener("popstate", () => $("wish").focus({ preventScroll: true }), { once: true }); go("start"); };
 $("more").onclick = () => { shown += PAGE; render(); };
 $("city").onchange = $("noGerman").onchange = $("myLang").onchange = $("since").onchange = () => { shown = PAGE; render(); };
 $("share").onclick = async () => {
@@ -243,7 +271,7 @@ $("share").onclick = async () => {
 function showCheck() {
   const known = (me && !me.plain ? me.skills : mySkills()).size;
   $("pasteCv").replaceChildren(known ? `Compared with your ${plural(known, "skill")}. ` : "Without your CV we show what the ad asks for. ", button(known ? "Use another CV" : "Add your CV for a score", () => $("file").click(), { className: "link" }));
-  if (!$("check").open) { $("pasteResult").replaceChildren(); $("check").showModal(); $("pasteBox").focus(); }
+  if (!$("check").open) { $("pasteResult").replaceChildren(); openWindow("check"); $("pasteBox").focus(); }
 }
 function checkAd() {
   const text = $("pasteBox").value.trim(), lines = text.split("\n").map(l => l.trim()).filter(Boolean), out = $("pasteResult");
@@ -295,7 +323,7 @@ function listButton(job) {
   b.dataset.job = job.u;
   return b;
 }
-function openList() { showMine(); $("mine").showModal(); }
+function openList() { showMine(); openWindow("mine"); }
 function showMine(lost) {
   const all = Object.entries(mine).filter(([u]) => SAFE_LINK.test(u));
   $("openList").textContent = all.length ? `My list ${all.length}` : "My list";
@@ -342,7 +370,7 @@ function showWords(job) {
   $("wordsFor").textContent = job.co;
   showCvCheck(job);
   $("wordsList").replaceChildren(...wordList(job.t, job.w ?? job.s, true));
-  if (!$("words").open) $("words").showModal();
+  if (!$("words").open) openWindow("words");
 }
 $("openCheck").onclick = showCheck;
 $("pasteGo").onclick = checkAd;
@@ -350,7 +378,7 @@ $("pasteGo").onclick = checkAd;
 for (const [box, options] of [[$("areas"), AREAS], [$("kinds"), KINDS]]) box.append(...Object.entries(options).map(([value, text]) => el("label", { className: "chip" }, el("input", { type: "checkbox", value }), el("span", {}, text))));
 $("langNames").append(...Object.keys(LANGS).map(value => el("option", { value })));
 for (const id of ["german", "english", "other"]) $(id).append(...LEVELS.slice(id === "other" ? 1 : 0).map((text, i) => el("label", { className: "chip" }, el("input", { type: "radio", name: id, value: LEVELS.indexOf(text) }), el("span", { title: text }, text.replace(" / native", "")))));
-$("views").append(...Object.entries(VIEWS).map(([value, name]) => button(name, () => view(value), { value })));
+$("views").append(...Object.entries(VIEWS).map(([value, name]) => button(name, () => go(value), { value })));
 try {
   await loadJobs();
   const saved = store.load();
@@ -365,5 +393,5 @@ try {
     added = new Set(saved.skills.filter(s => Object.hasOwn(SKILLS, s)));
     $("found").textContent = `We remember ${plural(added.size, "skill")}. Drop a new CV to update them.`;
     run(new Set(added));
-  }
+  } else show();
 } catch { fail("The job list could not be loaded. Please reload the page."); }
