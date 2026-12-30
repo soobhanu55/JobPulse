@@ -1,17 +1,21 @@
 // Student jobs from the career sites of research institutes and large companies.
 // Each site's own list says which jobs are open. A job page is read once, slowly, and only its facts are kept.
-import { writeFile } from "node:fs/promises";
-import { GERMANY, day, get, job, line, readJson, sleep, tidyCity } from "./read.js";
-import { norm } from "./site/match.js";
+import { readFile, writeFile } from "node:fs/promises";
+import { ABROAD, GERMANY, day, get, job, line, readJson, sleep, tidyCity } from "./read.js";
+import { findKinds, norm } from "./site/match.js";
 
 const STUDENT = /werkstud|working.?student|\bstudent|studentische|praktik|\binterns?(hip)?\b|thesis|masterarbeit|bachelorarbeit|abschlussarbeit|hiwi|trainee/;
-const PER_RUN = 250; // pages per site and day; the rest follows the next day
+const PER_RUN = 250; // pages per site and run; the rest follows in the next one
 
 const locs = async url => [...(await (await get(url)).text()).matchAll(/<url>[\s\S]*?<loc>\s*(.*?)\s*<\/loc>([\s\S]*?)<\/url>/g)].map(m => ({ url: m[1].replace(/&amp;/g, "&").replace(/&apos;/g, "'"), changed: m[2].match(/<lastmod>(\S{10})/)?.[1] ?? "" }));
 const words = url => { try { return norm(decodeURIComponent(url)).replace(/[-_/+*()]+/g, " "); } catch { return norm(url); } };
 const titled = part => async sitemap => (await locs(sitemap)).filter(x => x.url.includes(part) && STUDENT.test(words(x.url)));
 
+// More employers whose site has the same kind of list. Their address is all we need.
+const MORE = Object.entries(JSON.parse(await readFile(new URL("careers.json", import.meta.url), "utf8"))).map(([host, co]) => ({ co, list: `https://${host}/sitemap.xml`, find: titled("/job/"), german: host.endsWith(".de"), undated: true }));
+
 export const SITES = [
+  ...MORE,
   { co: "Fraunhofer", list: "https://jobs.fraunhofer.de/sitemap.xml", find: titled("/job/"), area: "sci" },
   { co: "DLR", list: "https://jobs.dlr.de/sitemap.xml", find: titled("/job/"), german: true, area: "eng" },
   { co: "Mercedes-Benz", list: "https://jobs.mercedes-benz.com/de-sitemap.xml", find: titled("/de/"), area: "eng" },
@@ -43,17 +47,19 @@ export function readPosting(html, url) {
     const { addressCountry: c, addressLocality } = [p.jobLocation].flat()[0]?.address ?? {}, country = c?.name ?? c ?? "";
     return { id: p.identifier?.value, title: p.title, date: day(p.datePosted), place: addressLocality, german: /^(de|germany|deutschland)$/i.test(country), abroad: !!country, text: p.description };
   } catch { /* try the next block */ }
+  html = html.replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>/g, "");
   const start = html.indexOf('itemprop="description"');
   if (start < 0) return null;
-  const end = html.slice(start).search(/class="applylink|id="similar-jobs"|id="footer"/), title = html.match(/itemprop="title"[^>]*>([\s\S]*?)<\/span>/)?.[1];
+  const end = html.slice(start).search(/class="applylink|id="similar-jobs"|id="footer"/), title = html.match(/property="og:title"[^>]*content="([^"]+)"/)?.[1] ?? html.match(/itemprop="title"[^>]*>([\s\S]*?)<\/span>/)?.[1];
   const place = meta(html, "streetAddress"), city = decodeURIComponent(url).match(/\/job\/([^-/]+)/)?.[1];
-  return { title, date: day(meta(html, "datePosted")), place: place || city, german: /, DE\b/.test(place), text: html.slice(html.indexOf(">", start) + 1, end < 0 ? start + 15000 : start + end) };
+  return { title, date: day(meta(html, "datePosted")), place: place || city, german: /, DE\b/.test(place), abroad: /, (?!DE\b)[A-Z]{2}\b/.test(place), text: html.slice(html.indexOf(">", start) + 1, end < 0 ? start + 15000 : start + end) };
 }
 
 export function toJob(site, url, posting, oldest) {
-  if (!posting?.title || (posting.date && posting.date < oldest) || (!posting.date && !site.german)) return null;
-  const place = line(posting.place ?? "");
-  if (!(site.german || posting.german || (!posting.abroad && GERMANY.test(norm(place)))) || line(posting.text ?? "").length < 200) return null;
+  if (!posting?.title || (posting.date && posting.date < oldest) || (!posting.date && !site.german && !site.undated)) return null;
+  const place = line(posting.place ?? ""), away = posting.abroad || ABROAD.test(norm(place)) || ABROAD.test(words(url));
+  const here = posting.german || (!away && (site.german || GERMANY.test(norm(place)) || GERMANY.test(words(url).split(" job ").pop()) || /\(?\b[mwd]\s?\/\s?[mwd]\s?\/\s?[mwdx]\b/i.test(posting.title))); // "(m/w/d)" is only written in German ads
+  if (!here || line(posting.text ?? "").length < 200) return null;
   const j = job(posting.title, site.co, tidyCity(place, /remote/i.test(place)), url, posting.date, false, posting.text, [], []);
   if (j.a[0] === "other" && site.area) j.a = [site.area];
   return j.k.length ? { ...j, id: posting.id } : null;
@@ -61,20 +67,21 @@ export function toJob(site, url, posting, oldest) {
 
 // Fraunhofer and DLR publish a job in German and in English under neighbouring numbers. Keep the English one.
 export function withoutTwins(jobs) {
+  if (!/^(Fraunhofer|DLR)$/.test(jobs[0]?.co)) return jobs;
   const number = j => +(j.u.match(/\/(\d{6,})\/$/)?.[1] ?? NaN), english = jobs.filter(j => j.gw === "none" || j.gw === "optional");
   return jobs.filter(j => !(j.gw === "implied" && english.some(e => e.co === j.co && e.ci[0] === j.ci[0] && Math.abs(number(e) - number(j)) <= 200)));
 }
 
 export async function careers(oldest, old, perRun = PER_RUN) {
   const known = new Map(old.map(j => [j.u, j])), skipped = await readJson("skipped.json", {}), failed = new Set(), jobs = [], skip = {};
-  const first = !Object.keys(skipped).length, today = day(Date.now());
+  const today = day(Date.now());
   await Promise.all(SITES.map(async site => {
     const mine = [], passed = [];
     try {
       const open = await site.find(site.list, oldest), before = new Set(skipped[site.co] ?? []);
       let pages = 0;
       for (const { url } of open) {
-        const old = known.get(url), keep = () => { if (old) mine.push(old); };
+        const old = known.get(url), keep = () => { if (old && findKinds(old.t).length && !ABROAD.test(norm(old.ci[0]))) mine.push(old); };
         if (old?.w) { keep(); continue; }
         if (!old && before.has(url)) { passed.push(url); continue; }
         if (++pages > perRun) { keep(); continue; }
@@ -83,8 +90,8 @@ export async function careers(oldest, old, perRun = PER_RUN) {
         await sleep(1200);
         if (!text) { keep(); continue; }
         const j = toJob(site, url, site.read ? site.read(text) : readPosting(text, url), oldest);
-        // DLR gives no date: a job we meet for the first time later on gets that day, the ones already open stay without a date
-        if (j) mine.push(j.d ? j : { ...j, d: old ? old.d : first ? "" : today }); else passed.push(url);
+        // some sites give no date: a job we meet for the first time later on gets that day, the ones already open stay without a date
+        if (j) mine.push(j.d ? j : { ...j, d: old ? old.d : site.co in skipped ? today : "" }); else passed.push(url);
       }
       console.log(`${site.co}: ${open.length} open student pages, ${Math.min(pages, perRun)} read, ${mine.length} jobs`);
     } catch (e) { failed.add(site.co); console.log(`${site.co}: ${e.message}`); }

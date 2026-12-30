@@ -89,6 +89,7 @@ test("the other hiring systems are read into the same shape", () => {
     greenhouse: { jobs: [{ title, location: { name: "Munich, Germany" }, absolute_url: "https://x.io/1", first_published: when, content: "&lt;p&gt;" + text }, { title, location: { name: "London" }, absolute_url: "https://x.io/2", first_published: when, content: text }] },
     ashby: { jobs: [{ title, location: "Munich", address: { postalAddress: { addressCountry: "Germany" } }, jobUrl: "https://x.io/1", publishedAt: when, descriptionPlain: text }, { title, location: "Munich", isListed: false, jobUrl: "https://x.io/2", publishedAt: when }] },
     lever: [{ text: title, country: "DE", categories: { location: "Munich" }, hostedUrl: "https://x.io/1", createdAt: Date.parse(when), descriptionPlain: text, lists: [] }],
+    workable: { jobs: [{ title, city: "Munich", country: "Germany", url: "https://x.io/1", published_on: "2026-12-20", description: text }, { title, city: "Paris", country: "France", url: "https://x.io/2", published_on: "2026-12-20", description: text }] },
     recruitee: { offers: [{ title, city: "Munich", country_code: "DE", careers_url: "https://x.io/1", published_at: "2026-12-20 10:00:00 UTC", description: text, requirements: "" }, { title, city: "Munich", country_code: "DE", careers_url: "javascript:alert(1)", published_at: "2026-12-20 10:00:00 UTC" }] },
   };
   for (const [system, answer] of Object.entries(answers))
@@ -105,6 +106,8 @@ test("career pages: schema.org as JSON, as page markup, and jobs abroad or too o
   const markup = date => `<span itemprop="title">Working Student Data</span>${date}<span itemprop="description">${text}</span><div class="applylink">Apply in deutsch</div>`;
   assert.equal(read(markup('<meta itemprop="streetAddress" content="Ilmenau, DE, 98693"><meta itemprop="datePosted" content="Sun Dec 06 02:00:00 UTC 2026">')).ci[0], "Ilmenau");
   assert.equal(read(markup("")), null);
+  assert.equal(read(markup('<meta itemprop="streetAddress" content="Valencia, ES"><meta itemprop="datePosted" content="Sun Dec 06 02:00:00 UTC 2026">'), { co: "Lab", german: true }), null);
+  assert.equal(read(markup("").replace("Data", "Data (m/w/d)"), { co: "Lab", undated: true }, "https://x.de/job/Waldkirch-Student/1/").ci[0], "Waldkirch");
   assert.deepEqual([read(markup(""), { co: "Lab", german: true })].map(j => [j.ci[0], j.d]), [["Stuttgart", ""]]);
 });
 
@@ -116,4 +119,11 @@ test("a job published in German and English is shown once", () => {
 test("no name on the page looks like an advert, because ad blockers would hide it", async () => {
   const code = await readFile("site/index.html", "utf8") + await readFile("site/app.js", "utf8");
   for (const [, names] of code.matchAll(/(?:id|class|className)(?:=|: ?)"([^"]+)"/g)) for (const name of names.split(/\s+/)) assert.ok(!/^(ads?|advert\w*|banner|sponsor\w*|promo\w*)([-_A-Z]|$)/.test(name), name);
+});
+
+test("places are tidied and jobs abroad are left out", () => {
+  assert.deepEqual(["DE-Berlin", "Frankfurt a. M.", "Bad Essen", "Cologne, Germany", "Bundesweit", "Norderstedt bei Hamburg"].map(p => tidyCity(p, false)), ["Berlin", "Frankfurt am Main", "Bad Essen", "Köln", "Germany", "Norderstedt bei Hamburg"]);
+  const page = (title, place) => `<meta property="og:title" content="${title}" /><script>x('itemprop="description"')</script><meta itemprop="streetAddress" content="${place}"><div itemprop="description">${"We build sensors with Python. ".repeat(12)}</div>`;
+  const co = { co: "SICK", undated: true }, open = (title, place) => toJob(co, "https://jobs.sick.com/job/x/1/", readPosting(page(title, place), "https://jobs.sick.com/job/x/1/"), "2026-01-01")?.ci[0];
+  assert.deepEqual([open("Thesis: Sensors", "Waldkirch"), open("Quality Intern", "Juarez, MX"), open("Intern (m/w/d)", "Graz")], ["Waldkirch", undefined, undefined]);
 });

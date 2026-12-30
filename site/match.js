@@ -15,7 +15,7 @@ const KIND_RULES = {
   ws: /werkstud|working student|studentische|student (assistant|job)|^students?(\*?in|\/-?in|en)?\b|hiwi\b/,
   intern: /praktik|\binternships?\b|\binterns?\b|praxissemester/,
   side: /minijob|nebenjob|aushilf|studentenjob|ferienjob/,
-  junior: /\bjunior\b|trainee|graduate|absolvent|berufseinst|\bentry\b/,
+  junior: /\bjunior\b|trainee|\bgraduate|absolvent|berufseinst|\bentry\b/,
 };
 const SENIOR = /\bsenior\b|\blead\b|head of|leiter(in)?\b|team ?lead|director|principal|leitung\b/;
 
@@ -41,6 +41,14 @@ const AREA_RULES = {
 };
 
 // name: [pattern, page to start learning (optional), weight (optional)]
+// Languages a student may speak besides German and English.
+export const LANGS = {
+  "French": /\bfrench\b|franzoesisch/, "Spanish": /\bspanish\b|spanisch/, "Italian": /\bitalian\b|italienisch/, "Portuguese": /portuguese|portugiesisch/, "Dutch": /\bdutch\b|niederlaendisch/,
+  "Polish": /polnisch|\bpolish\b/, "Czech": /\bczech\b|tschechisch/, "Turkish": /\bturkish\b|tuerkisch/, "Russian": /\brussian\b|russisch/, "Ukrainian": /ukrainian|ukrainisch/, "Arabic": /\barabic\b|arabisch/,
+  "Chinese": /\bmandarin\b|\bchinese\b|chinesisch/, "Japanese": /\bjapanese\b|japanisch/, "Korean": /\bkorean\b|koreanisch/, "Hindi": /\bhindi\b/, "Swedish": /\bswedish\b|schwedisch/, "Danish": /\bdanish\b|daenisch/,
+  "Norwegian": /norwegian|norwegisch/, "Finnish": /\bfinnish\b|finnisch/, "Romanian": /romanian|rumaenisch/, "Hungarian": /hungarian|ungarisch/, "Greek": /\bgreek\b|griechisch/, "Hebrew": /\bhebrew\b|hebraeisch/, "Persian": /\b(persian|farsi)\b|persisch/,
+};
+
 export const SKILLS = {
   "Python": [/\bpython\b/, "https://docs.python.org/3/tutorial/"],
   "SQL": [/\bsql\b|mysql|postgres/, "https://sqlbolt.com/"],
@@ -147,15 +155,7 @@ export const SKILLS = {
   "Working with children": [/arbeit mit kindern|kinderbetreuung|jugendarbeit|working with children/],
   "Scientific writing": [/wissenschaftliche\w* (schreib|arbeit)|scientific writing|literaturrecherche|literature review/],
   "Surveys / interviews": [/umfragen\b|fragebogen|qualitative (interview|forschung|research)|user interviews/],
-  "French": [/\bfrench\b|franzoesisch/],
-  "Dutch": [/\bdutch\b|niederlaendisch/],
-  "Spanish": [/\bspanish\b|spanisch/],
-  "Italian": [/\bitalian\b|italienisch/],
-  "Polish": [/polnisch|polish (language|speak|skills)|fluent (in )?polish/],
-  "Turkish": [/\bturkish\b|tuerkisch/],
-  "Russian": [/\brussian\b|russisch/],
-  "Arabic": [/\barabic\b|arabisch/],
-  "Chinese": [/\bmandarin\b|\bchinese\b|chinesisch/],
+  ...Object.fromEntries(Object.entries(LANGS).map(([name, rule]) => [name, [rule]])),
 };
 
 export const norm = s => String(s).normalize("NFC").toLowerCase()
@@ -168,8 +168,9 @@ export const findSkills = text => hits(SKILLS, norm(text));
 
 export function findKinds(title, types = []) {
   const t = norm(title), found = hits(KIND_RULES, t);
-  if (/umschulung|^ausbildung|\bazubi|initiativbewerbung|unsolicited|speculative application/.test(t)) return []; // not a student job, or not an open one
+  if (/schueler|pupils?\b|vorpraktikum|schulprakt|schnupper|fachoberschul|umschulung|^ausbildung|\bazubi|initiativbewerbung|unsolicited|speculative application/.test(t)) return []; // not a student job, or not an open one
   if (found.length) return SENIOR.test(t) && !/ws|intern|thesis/.test(found) ? [] : found;
+  if (/ausbildung|auszubild|\bdual\w* (stud|bachelor|master)/.test(t)) return []; // vocational training and dual study programmes
   const byType = hits(KIND_RULES, norm(types.join(" ; ").replace(/student college/i, "werkstudent").replace(/\bstudent\b/i, "werkstudent")));
   return SENIOR.test(t) ? [] : byType.slice(0, 1);
 }
@@ -216,6 +217,26 @@ function inCv(text, lang) {
 export const germanInCv = text => inCv(text, GERMAN);
 export const englishInCv = text => inCv(text, ENGLISH);
 
+// Other languages in an ad: the level it asks for, 0 if they are only a plus. "A Dutch company" is not a language.
+const TALK = /englis|deutsch(?!land)|german(?!y)|fluen|fliess|kenntnis|sprach|language|proficien|command of|knowledge of|\bspeak|skills|niveau|level|mutterspr|native|\b[abc][12]\b/;
+const NOT_SPOKEN = /^\w*[ -](market|compan|start|custom|republic|scale|law|team|brand|subsidiar|office|visa|health|highly|highway|markt|unternehm|tochter|kund|niederlass|standort)/;
+export function otherLanguages(text) {
+  const t = norm(text), found = {};
+  for (const [name, rule] of Object.entries(LANGS)) for (const m of t.matchAll(new RegExp(rule.source, "g"))) {
+    const end = m.index + m[0].length, part = t.slice(Math.max(0, m.index - 90), m.index).split(/[.;\n]/).at(-1) + m[0] + t.slice(end, end + 90).split(/[.;\n]/)[0];
+    if (NOT_SPOKEN.test(t.slice(end, end + 20)) || !TALK.test(part.replace(m[0], ""))) continue;
+    const level = new RegExp(PLUS).test(part) ? 0 : t.slice(end, end + 25).match(/^[^.;,\n]*?\b([abc][12])\b/)?.[1];
+    found[name] = Math.max(found[name] ?? 0, level === 0 ? 0 : level ? cefr(level) : new RegExp(STRONG).test(part) ? 5 : 4);
+  }
+  return found;
+}
+// The other languages in a CV with their level. Without a level we take B2, and the student can correct it.
+export function languagesInCv(text) {
+  const t = norm(text), names = Object.keys(LANGS).filter(k => LANGS[k].test(t));
+  return Object.fromEntries(names.map(k => [k, inCv(text, language(`(?:${LANGS[k].source})\\w*`, "englis|deutsch|german", "x^")) ?? (new RegExp(`(native|mutterspr)\\w*[^\\n]{0,12}(?:${LANGS[k].source})`).test(t) ? 6 : 4)]));
+}
+export const languageNamed = text => Object.keys(LANGS).find(k => LANGS[k].test(norm(text)) || norm(k) === norm(text).trim());
+
 // Job fields a student can type in, in English and German.
 export const TOPICS = {
   "AI and machine learning": /\bai\b|\bki\b|\baiml\b|kuenstliche intell|artificial intell|machine learning|deep learning|maschinelles lernen|\bml\b|\bllms?\b|generative|neural net|computer vision|\bnlp\b|reinforcement learning/,
@@ -256,7 +277,8 @@ export function wanted(text) {
 
 export const readAd = (title, text, types, tags) => {
   const [g, gw] = germanNeeded(`${title}.\n${text}`), [e, ew] = englishNeeded(`${title}.\n${text}`);
-  return { k: findKinds(title, types), a: findAreas(title, tags), s: findSkills(`${title}\n${text}`), g, gw, e, ew, p: topicsIn(norm(title), norm(text)),
+  const l = otherLanguages(`${title}.\n${text}`), s = findSkills(`${title}\n${text}`).filter(s => !(s in LANGS) || s in l);
+  return { k: findKinds(title, types), a: findAreas(title, tags), s, ...(Object.keys(l).length && { l }), g, gw, e, ew, p: topicsIn(norm(title), norm(text)),
     m: /pflichtpraktik|mandatory internship|compulsory internship/.test(norm(`${title} ${text}`)) };
 };
 
@@ -265,13 +287,16 @@ const sum = list => list.reduce((n, s) => n + weight(s), 0);
 
 const suits = (job, me) => me.want ? me.want.test(job) : !me.areas.size || job.a.some(a => me.areas.has(a));
 
+// The same student, a few skills later.
+export const withSkills = (me, more) => ({ ...me, skills: new Set([...me.skills, ...more]), langs: { ...me.langs, ...Object.fromEntries(more.filter(s => s in LANGS).map(s => [s, 6])) } });
+
 // 55 points for skills, 30 for the field the student wants, 15 for German and English. The +1 keeps an ad that names one skill from scoring full marks.
 export function score(job, me) {
-  const have = job.s.filter(s => me.skills.has(s)), short = Math.max(job.g - me.german, (job.e ?? 0) - me.english);
+  const knows = s => s in (me.langs ?? {}) ? me.langs[s] >= (job.l?.[s] ?? 0) : me.skills.has(s), have = job.s.filter(knows), short = Math.max(job.g - me.german, (job.e ?? 0) - me.english);
   const parts = [Math.round(55 * (job.s.length ? sum(have) / (sum(job.s) + 1) : .3)), suits(job, me) ? 30 : 0, short <= 0 ? 15 : short === 1 ? 7 : 0];
   const all = parts[0] + parts[1] + parts[2];
   const points = short > 1 ? Math.min(all, 40) : all; // skills do not help if the language is out of reach for now
-  return { job, points, parts, have, miss: job.s.filter(s => !me.skills.has(s)), short, good: points >= GOOD && short <= 0 };
+  return { job, points, parts, have, miss: job.s.filter(s => !knows(s)), short, good: points >= GOOD && short <= 0 && !Object.entries(job.l ?? {}).some(([s, n]) => n > 0 && !knows(s)) };
 }
 
 export const rank = (jobs, me) => jobs.filter(j => j.k.some(k => me.kinds.has(k)) && suits(j, me))
@@ -308,7 +333,7 @@ export function advise(ranked, me) {
   const open = ranked.filter(r => r.short < 2), asked = {};
   for (const r of open) for (const s of r.miss) (asked[s] ??= []).push(r);
   const list = Object.entries(asked).map(([skill, rs]) => ({ skill, asked: rs.length, link: SKILLS[skill][1],
-    unlocks: rs.filter(r => !r.good && score(r.job, { ...me, skills: new Set(me.skills).add(skill) }).good).length }))
+    unlocks: rs.filter(r => !r.good && score(r.job, withSkills(me, [skill])).good).length }))
     .sort((x, y) => y.unlocks * 2 + y.asked - x.unlocks * 2 - x.asked);
   const blocked = ranked.filter(r => r.short > 0);
   return { next: list.filter(x => x.asked > 1).slice(0, 3), later: list.filter(x => x.asked === 1).slice(-6).map(x => x.skill),

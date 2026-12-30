@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { AREAS, KINDS, SKILLS, advise, browse, englishInCv, englishNeeded, findAreas, findKinds, findSkills, germanInCv, germanNeeded, nearby, rank, readAd, score, searchWords, wanted } from "../site/match.js";
+import { AREAS, KINDS, SKILLS, advise, browse, englishInCv, englishNeeded, findAreas, findKinds, findSkills, germanInCv, germanNeeded, languageNamed, languagesInCv, nearby, otherLanguages, rank, readAd, score, searchWords, wanted } from "../site/match.js";
 
 const me = (skills, more) => ({ skills: new Set(skills), areas: new Set(["data"]), kinds: new Set(["ws"]), german: 3, english: 5, ...more });
 const job = (s, more) => ({ t: "x", co: "y", ci: ["Berlin"], d: "2026-12-20", k: ["ws"], a: ["data"], s, g: 0, gw: "none", ...more });
@@ -51,6 +51,8 @@ test("type of job: senior jobs and apprenticeships are left out", () => {
   assert.deepEqual(findKinds("International Sales Manager"), []);
   assert.deepEqual(findKinds("Senior Engineer", ["Entry"]), []);
   assert.deepEqual(findKinds("Ausbildung Kaufleute", ["berufseinstieg"]), []);
+  assert.deepEqual(["Auszubildende (m/w/d) Elektronik", "Duales Studium Informatik 2027", "Dualer Student (m/w/d)"].flatMap(t => findKinds(t, ["entry"])), []);
+  assert.deepEqual(findKinds("Werkstudent (m/w/d) Aus- und Weiterbildung"), ["ws"]);
   assert.deepEqual(findKinds("Data Analyst", ["Student college"]), ["ws"]);
   assert.deepEqual(findKinds("Student (f/m/x) - AR/VR Developer"), ["ws"]);
   assert.deepEqual(findKinds("Masterthesis (f/m/x)"), ["thesis"]);
@@ -120,6 +122,18 @@ test("English level in ads and CVs", () => {
     assert.deepEqual(englishNeeded(text), [level, how], text);
   assert.deepEqual([englishInCv("Deutsch: C1\nEnglisch: A2"), englishInCv("Languages: English (fluent), German B1"), englishInCv("Deutsch Muttersprache"), englishInCv("Deutsch: C1. Englisch: keine")], [2, 5, null, 0]);
 });
+test("other languages: asked with a level, only a plus, or just the nationality of a company", () => {
+  for (const [text, found] of [["Fluent in English; Dutch, German or French are a plus.", { Dutch: 0, French: 0 }], ["Sprachkenntnisse in Spanisch, mindestens auf B2-Niveau", { Spanish: 4 }], ["Fluency in French and English", { French: 5 }],
+    ["As a fast-moving Dutch scale-up we work in English.", {}], ["We visit our sites in the Czech Republic. You speak German.", {}]]) assert.deepEqual(otherLanguages(text), found, text);
+  assert.deepEqual(languagesInCv("Languages: Hindi (native), English C1, French A2"), { Hindi: 6, French: 2 });
+  assert.deepEqual(["Französisch", "farsi", "Tamil"].map(languageNamed), ["French", "Persian", undefined]);
+});
+test("a job that asks for French is a good fit only with enough French", () => {
+  const ad = job(["Python", "SQL", "Git", "French"], { l: { French: 5 } }), skills = ["Python", "SQL", "Git"], fits = langs => score(ad, me(skills, { langs })).good;
+  assert.deepEqual([{}, { French: 3 }, { French: 5 }].map(fits), [false, false, true]);
+  assert.equal(score(job(["Python", "SQL", "Git", "French"], { l: { French: 0 } }), me(skills)).good, true);
+});
+test("pupils' school placements are not student jobs", () => assert.deepEqual(["Schülerpraktikum Labor", "Schnupperpraktikum"].flatMap(t => findKinds(t)), []));
 test("a student without English does not get English jobs as a good fit", () => {
   assert.equal(score(job(["Python", "SQL", "Git"], { e: 4 }), me(["Python", "SQL", "Git"], { english: 1, german: 5 })).good, false);
   assert.equal(score(job(["Python", "SQL", "Git"], { g: 5, e: 0 }), me(["Python", "SQL", "Git"], { english: 1, german: 5 })).good, true);
