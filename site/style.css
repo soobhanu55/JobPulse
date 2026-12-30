@@ -90,7 +90,7 @@ footer span + span { display: flex; gap: 1rem; }
 .start { min-height: 100dvh; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; gap: .75rem; padding: .875rem clamp(1rem, 4vw, 4.5rem) .625rem; }
 .start #views, .start #edit { display: none; }
 .start #openList { background: var(--silver); color: var(--on); padding: .4375rem .9375rem; border-radius: 10px; }
-#form { align-self: center; display: grid; grid-template-columns: minmax(0, 1.62fr) minmax(0, 1fr); gap: 1.125rem clamp(1rem, 2.5vw, 3rem); width: 100%; max-width: 100rem; margin-inline: auto; }
+#form { align-self: center; display: grid; grid-template-columns: minmax(0, 1.62fr) minmax(0, 1fr); gap: 1.125rem clamp(1rem, 2.5vw, 3rem); width: 100%; max-width: 116rem; margin-inline: auto; }
 #form > * { grid-column: 1; }
 .hero h1 { font-size: 3.75rem; font-weight: 850; font-stretch: 120%; line-height: .98; letter-spacing: -.035em; }
 .hero h1 span, #map b { background: var(--gold); background-clip: text; -webkit-background-clip: text; color: transparent; }
@@ -105,7 +105,7 @@ footer span + span { display: flex; gap: 1rem; }
 #map.none { display: none; }
 #form.flat { grid-template-columns: minmax(0, 60rem); justify-content: center; }
 #map figcaption { display: grid; justify-items: center; text-align: center; gap: .125rem; }
-#map b { font-size: clamp(1.375rem, 2.35vw, 3rem); font-weight: 850; font-stretch: 116%; line-height: 1.1; letter-spacing: -.025em; padding-bottom: .06em; }
+#map b { white-space: nowrap; font-size: clamp(1.375rem, min(2.35vw, 3.05rem), 3.5rem); font-weight: 850; font-stretch: 116%; line-height: 1.1; letter-spacing: -.025em; padding-bottom: .06em; }
 #map figcaption span { font-size: 1.0625rem; font-weight: 600; }
 #spot { position: fixed; left: 0; top: 0; z-index: 5; pointer-events: none; background: var(--silver); color: var(--on); padding: .3125rem .75rem; border-radius: 10px; font-size: .9375rem; white-space: nowrap; }
 .find { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; background: var(--silver); color: var(--on); border-radius: 18px; padding: .5rem .5rem .5rem 1.5rem; }
