@@ -1,6 +1,6 @@
 # JobPulse
 
-**Student jobs in Germany, from many sites in one place.** Type a job or pick a field and see about 1,000 current ads. Add your CV if you like, and see which jobs suit you, what is missing and what to learn next. Free, no account, and the CV never leaves your device.
+**Student jobs in Germany, from many sites in one place.** Type a job or pick a field and see about 2,400 current ads from more than 700 companies. Add your CV if you like, and see which jobs suit you, what is missing and what to learn next. Free, no account, and the CV never leaves your device.
 
 **[Open JobPulse](https://jobpulse-students.vercel.app)**
 
@@ -14,22 +14,25 @@ I built this after applying to hundreds of student jobs myself. Most of the time
 - With a CV, scores each job from 0 to 100 and says why: skills you have, skills you miss, German and English level
 - Lists the words of each ad that belong in a CV for it, with or without your CV: the job title, skills exactly as the ad writes them, tasks, fields of study and ways of working. With a CV it marks the ones already there, and one click copies the rest
 - Counts which missing skill would open the most jobs, and links to a page to start learning it
+- Checks a changed CV against one ad: "5 of 6 words of this ad are in your CV. Before: 2."
+- Keeps a list of saved jobs, marks where you applied, and suggests a follow-up after 10 days without a reply
+- Shows which jobs are new since your last visit
 - Compares an updated CV with the one before: "Good fits went from 3 to 9"
 - Works without a CV: every search shows the matching jobs, and a CV adds the scores
 - Finds jobs for a typed wish such as "cybersecurity" or "lab work", or for chosen fields
-- Checks German and English, so students who speak only one of them see what they can do
+- Checks German and English, so students who speak only one of them see what they can do. A third language can be added too, and its jobs can be filtered
 - Sorts jobs into "good fit", "learn a little first", "other fields" and "more language needed", and names the missing skills
 - Suggests search words for other job portals, and checks any job ad you paste
 
 ## How it works
 
 ```
-Arbeitnow + company sites -> collect.js (once a day) -> site/jobs.json -> your browser <- your CV
+Arbeitnow + company sites -> collect.js (every 2 hours) -> site/jobs.json -> your browser <- your CV
 ```
 
 There is no server that receives data. The browser reads the CV (`site/cv.js`) and does the matching (`site/match.js`). The collector uses the same matching file, so an ad in the list and an ad you paste are read by the same rules.
 
-**Sources.** Arbeitnow's free job feed, and the public job lists of the companies in `companies.json`, which use Personio, Greenhouse, Ashby, Lever or Recruitee, and the career sites in `careers.js`, such as Fraunhofer, DLR and Mercedes-Benz. Every job links to the original page. To add a company, add its short name from the job page address. The collector asks slowly, one company at a time, and leaves out sites that block programs or forbid them.
+**Sources.** Arbeitnow's free job feed, and the public job lists of the companies in `companies.json`, which use Personio, Greenhouse, Ashby, Lever, Recruitee or Workable, and the career sites in `careers.js` and `careers.json`, such as Fraunhofer, DLR, Mercedes-Benz and Volkswagen. I checked about 26,000 company job lists and kept the roughly 2,270 that had student jobs in Germany. The addresses came from [ats-scrapers](https://github.com/kalil0321/ats-scrapers) (MIT). Every job links to the original page. To add a company, add its short name from the job page address. The collector asks slowly, one company at a time, and leaves out sites that block programs or forbid them.
 
 **Why not LinkedIn, Indeed or StepStone?** Their terms do not allow copying jobs to another site. The search words and the paste box cover them instead.
 
@@ -39,13 +42,13 @@ There is no server that receives data. The browser reads the CV (`site/cv.js`) a
 
 ## Privacy and security
 
-- The CV is not uploaded or stored. Only if you tick "Remember", your browser keeps your skills, areas, job types, language levels and the job you typed.
+- The CV is not uploaded or stored. Only if you tick "Remember me", your browser keeps your skills, areas, job types, language levels, the job you typed and which jobs you have seen. Jobs you save in My list stay in your browser too.
 - The security policy in `vercel.json` stops the page from connecting to any other site.
 - No cookies, no tracking, no files from other companies. The PDF reader and the font are part of this repo.
 
 ## Limits
 
-- Only the sources above, so many jobs are missing. A job that is a few weeks old may already be filled. Arbeitnow has many tech, business and marketing jobs, but few in law, teaching or science.
+- Only the sources above, so many jobs are missing. GitHub starts the updates, sometimes hours late, so a new ad can take a while to appear. Some career sites give no date, and those jobs are shown without one. A job that is a few weeks old may already be filled. Arbeitnow has many tech, business and marketing jobs, but few in law, teaching or science.
 - Skills and German levels are found by word rules. They miss unusual wording and sometimes count a skill the ad only mentions.
 - The CV words come from the same rules and a hand-checked list. In a test on 1,009 ads, 805 gave six words or more and 7 gave none. It is not an "ATS score": every company uses different software, so nobody outside can calculate one.
 - Scanned CVs have no text to read. You can type your skills instead.

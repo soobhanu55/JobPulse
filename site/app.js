@@ -1,4 +1,4 @@
-import { AREAS, KINDS, LEVELS, SKILLS, advise, browse, englishInCv, findSkills, germanInCv, nearby, norm, rank, readAd, score, searchWords, suggestAreas, wanted } from "./match.js";
+import { AREAS, KINDS, LANGS, LEVELS, SKILLS, advise, browse, englishInCv, findSkills, germanInCv, languageNamed, languagesInCv, nearby, norm, rank, readAd, score, searchWords, suggestAreas, wanted, withSkills } from "./match.js";
 import { readCv } from "./cv.js";
 import { cleanTitle, cvWords, groupOf, inCv } from "./words.js";
 
@@ -9,26 +9,28 @@ const button = (text, onclick, props = {}) => el("button", { type: "button", onc
 const SAMPLE = "Student of Business Informatics. Skills: Python, SQL, Excel, Power BI, Git, data analysis, statistics, project management. English C1, German B1.";
 const PLAIN = { all: "All jobs", open: "Your languages fit", more: "More language needed" };
 const GROUPS = { fits: "Good fit", learn: "Learn a little first", near: "Other fields", language: "More language needed" };
-const VIEWS = { jobs: "Jobs", learn: "Learn next", skills: "My skills", search: "Other portals" };
+const VIEWS = { jobs: "Jobs", learn: "Learn", skills: "Skills", mine: "My list", search: "Portals" };
 
-let jobs = [], me = null, before = null, group = "fits", shown = PAGE, cvText = "", remember = false;
+let jobs = [], updated = "", newSince = "", cvLangs = {}, wordsJob = null, me = null, before = null, group = "fits", shown = PAGE, cvText = "", remember = false;
 let added = new Set(), ownAreas = false; // skills added by hand, and whether the student chose the fields
 
 const picked = box => new Set([...box.querySelectorAll("input:checked")].map(i => i.value));
 const tick = (box, values) => box.querySelectorAll("input").forEach(i => { i.checked = values.has(i.value); });
 const level = (id, value) => value === undefined ? $(id).querySelector("input:checked")?.value : tick($(id), new Set(value === null ? [] : [String(value)]));
 const store = { // some browsers block storage, and the site must work without it
-  load() { try { return JSON.parse(localStorage.getItem(KEY)); } catch { return null; } },
-  save(value) { try { value ? localStorage.setItem(KEY, JSON.stringify(value)) : localStorage.removeItem(KEY); } catch { /* not remembered */ } },
+  load(key = KEY) { try { return JSON.parse(localStorage.getItem(key)); } catch { return null; } },
+  save(value, key = KEY) { try { value ? localStorage.setItem(key, JSON.stringify(value)) : localStorage.removeItem(key); return true; } catch { return false; } },
 };
+const today = () => new Date().toLocaleDateString("sv"); // 2026-12-31
 
 const age = d => Math.round((Date.parse(new Date().toISOString().slice(0, 10)) - Date.parse(d)) / DAY);
 const posted = d => { if (!d) return "open now, no date given"; const n = age(d); return n <= 0 ? "posted today" : n === 1 ? "posted yesterday" : `posted ${n} days ago`; };
 const listed = a => a.length < 2 ? a.join("") : `${a.slice(0, -1).join(", ")} and ${a.at(-1)}`;
 
 async function loadJobs() {
-  const { jobs: all } = await (await fetch("jobs.json")).json(), oldest = new Date(Date.now() - 31 * DAY).toISOString().slice(0, 10);
+  const { jobs: all, updated: at } = await (await fetch("jobs.json")).json(), oldest = new Date(Date.now() - 31 * DAY).toISOString().slice(0, 10);
   jobs = all.filter(j => (!j.d || j.d > oldest) && SAFE_LINK.test(j.u));
+  updated = at.slice(0, 10);
   $("stock").textContent = `${plural(jobs.length, "open job")} in Germany, ${number(jobs.filter(j => j.d && age(j.d) < 7).length)} new this week. Type a job or pick a field, and see them all.`;
 }
 
@@ -42,7 +44,8 @@ function view(name) {
 
 function profile(skills) { // nothing is required: a wish, a field or a CV each narrow the list on their own
   const kinds = picked($("kinds")), wish = $("wish").value.trim(), knows = { german: level("german"), english: level("english") }, areas = picked($("areas"));
-  return { skills, wish, areas, knows, plain: !skills.size, want: wanted(wish) ?? (wish && !areas.size ? { terms: [wish], inTitle: () => false, test: () => false } : null),
+  const third = languageNamed($("otherName").value), langs = { ...cvLangs, ...(third && { [third]: +(level("other") ?? 6) }) };
+  return { skills, wish, areas, knows, langs, plain: !skills.size, want: wanted(wish) ?? (wish && !areas.size ? { terms: [wish], inTitle: () => false, test: () => false } : null),
     kinds: kinds.size ? kinds : new Set(Object.keys(KINDS)), german: +(knows.german ?? 6), english: +(knows.english ?? 6) }; // no level chosen: hide nothing
 }
 const mySkills = () => new Set([...findSkills(`${cvText}\n${$("skillsText").value}`), ...added]);
@@ -60,14 +63,15 @@ const verdict = r => r.good ? "Good fit" : r.short > 1 ? "For later" : r.short =
 function languages({ job }, mine = me) { // what the ad says about German and English
   const say = (name, need, how, have) => how === "optional" ? `${name} is a plus` : how === "none" ? (name === "German" ? "No German asked" : "")
     : how ? `${how === "implied" ? `The ad is in ${name}, about ${LEVELS[need]} needed` : `${name} ${LEVELS[need]} asked`}${need > have ? `, you have ${LEVELS[have] === "None" ? "none" : LEVELS[have]}` : ""}` : "";
-  return [say("German", job.g, job.gw, mine.german), say("English", job.e, job.ew, mine.english)].filter(Boolean).join(" · ");
+  const more = Object.entries(job.l ?? {}).map(([name, need]) => say(name, need, need ? "asked" : "optional", mine.langs?.[name] ?? need));
+  return [say("German", job.g, job.gw, mine.german), say("English", job.e, job.ew, mine.english), ...more].filter(Boolean).join(" · ");
 }
 
 const chips = (label, list, className, max = 6) => list.length ? el("p", { className: "tags" }, el("span", { className: "label" }, label), ...list.slice(0, max).map(s => el("span", { className }, s)), list.length > max ? el("span", { className: "label" }, `+${list.length - max}`) : "") : "";
 
 function gap(r) { // one sentence on what is missing
   if (r.good || !r.miss.length || r.short > 0) return "";
-  const enough = score(r.job, { ...me, skills: new Set([...me.skills, ...r.miss]) }).good;
+  const enough = score(r.job, withSkills(me, r.miss)).good;
   return enough ? el("p", {}, `With ${listed(r.miss.slice(0, 3))}${r.miss.length > 3 ? " and the rest" : ""}, this would be a good fit.`) : "";
 }
 
@@ -82,14 +86,17 @@ const card = r => el("li", { className: me.plain ? "plain" : r.good ? "good" : r
   el("div", { className: "body" }, el("p", { className: "who" }, el("b", {}, r.job.co), ` · ${[r.job.ci.slice(0, 3).join(", "), r.job.k.map(k => KINDS[k]).join(", "), posted(r.job.d)].join(" · ")} `, fresh(r)),
     el("h2", {}, el("a", { href: r.job.u, target: "_blank", rel: "noopener noreferrer" }, r.job.t)),
     ...(me.plain ? [chips("Asks for", r.job.s, "miss"), el("p", { className: "lang" }, languages(r))] : facts(r))),
-  el("div", { className: "right" }, me.plain ? "" : bars(r), open(r), button("Words for your CV", () => showWords(r.job), { className: "link" })));
+  el("div", { className: "right" }, me.plain ? "" : bars(r), open(r), el("p", { className: "acts" }, listButton(r.job), button("Words for your CV", () => showWords(r.job), { className: "link" }))));
 
 function render(first) {
   const all = me.plain ? browse(jobs, me) : rank(jobs, me), near = me.plain ? [] : nearby(jobs, me), tips = advise(all, me), names = me.plain ? PLAIN : GROUPS;
   const city = $("city").value, cities = [...new Set([...all, ...near].flatMap(r => r.job.ci))].sort((a, b) => a.localeCompare(b, "de"));
   $("city").replaceChildren(el("option", { value: "" }, "All of Germany"), ...cities.map(c => el("option", {}, c)));
   $("city").value = cities.includes(city) ? city : "";
-  const pass = r => (!$("since").value || (r.job.d && age(r.job.d) < +$("since").value)) && (!$("city").value || r.job.ci.includes($("city").value)) && (!$("noGerman").checked || !r.job.g);
+  const mine = r => Object.keys(r.job.l ?? {}).some(s => s in me.langs), asking = [...all, ...near].filter(mine).length;
+  $("langBox").hidden = !asking; $("langText").textContent = `Asks for my ${listed(Object.keys(me.langs).filter(s => all.some(r => s in (r.job.l ?? {}))).slice(0, 2)) || "languages"} (${number(asking)})`;
+  if (!asking) $("myLang").checked = false;
+  const dated = { visit: isNew }, since = $("since").value, pass = r => (!since || (dated[since]?.(r.job) ?? (r.job.d && age(r.job.d) < +since))) && (!$("myLang").checked || mine(r)) && (!$("city").value || r.job.ci.includes($("city").value)) && (!$("noGerman").checked || !r.job.g);
   const list = all.filter(pass), far = list.filter(r => r.short > 0);
   const sets = me.plain ? { all: list, open: far.length ? list.filter(r => r.short <= 0) : [], more: far }
     : { fits: list.filter(r => r.good), learn: list.filter(r => !r.good && r.short <= 0), near: near.filter(pass), language: far.sort((x, y) => x.short - y.short || y.points - x.points) };
@@ -98,20 +105,23 @@ function render(first) {
   const what = me.want ? me.want.terms.join(", ") : [...me.areas].map(a => AREAS[a]).slice(0, 3).join(", ") + (me.areas.size > 3 ? ` +${me.areas.size - 3}` : "");
   const fits = all.filter(r => r.good).length, reach = all.filter(r => !r.good && r.short <= 0).length;
   $("headline").textContent = me.plain ? `${plural(all.length, "job")}${what ? ` for ${what}` : " for students"}` : fits ? `${plural(fits, "job")} ${fits === 1 ? "fits" : "fit"} you well` : reach ? `${plural(reach, "job")} within reach` : "Nothing close right now";
-  $("about").textContent = [!me.plain && what, me.kinds.size < Object.keys(KINDS).length && [...me.kinds].map(k => KINDS[k]).join(", "), me.knows.german && `German ${LEVELS[me.german]}`, me.knows.english && `English ${LEVELS[me.english]}`].filter(Boolean).join(" · ");
+  $("about").textContent = [!me.plain && what, me.kinds.size < Object.keys(KINDS).length && [...me.kinds].map(k => KINDS[k]).join(", "), me.knows.german && `German ${LEVELS[me.german]}`, me.knows.english && `English ${LEVELS[me.english]}`, ...Object.entries(me.langs).slice(0, 3).map(([s, l]) => `${s} ${LEVELS[l]}`)].filter(Boolean).join(" · ");
   $("groups").replaceChildren(...Object.entries(names).filter(([key]) => !me.plain || sets[key].length).map(([key, name]) => { const b = button(`${name} `, () => { group = key; shown = PAGE; render(); }, { disabled: !sets[key].length }); b.append(el("b", {}, number(sets[key].length))); b.setAttribute("aria-pressed", group === key); return b; }));
   const asks = jobs.filter(j => j.g > 0).length;
-  $("hint").replaceChildren(!all.length ? "We have no job like this right now. Try another word or field, or the searches under Other portals."
+  $("hint").replaceChildren(!all.length ? "We have no job like this right now. Try another word or field, or the searches under Portals."
     : me.plain ? el("span", {}, "Want to see how well you fit? ", button("Add your CV", () => $("edit").click(), { className: "link" }), " and every job gets a score.")
     : (before && first && news(all)) || { fits: `Your languages and most of your skills fit.${me.german < 4 ? ` ${number(asks)} of ${number(jobs.length)} jobs ask for German, so these are worth your time.` : " Apply to these first."}`,
       learn: "Your languages are enough. Some skills are missing, or the ad names none.", near: "Not what you searched for, but these ads ask for skills you have.", language: "These ask for more German or English than you have. The first ones are only one level away, so you can still try." }[group]);
   const other = me.want && all.length < 20 ? jobs.filter(me.want.test).length - all.length : 0;
   if (other > 0) $("hint").append(` ${plural(other, "more job")} for "${me.wish}" under other job types. `, button("Show them too", () => { tick($("kinds"), new Set()); run(me.skills); }, { className: "link" }));
+  const newer = newSince ? all.filter(r => isNew(r.job)) : [];
+  $("since").querySelector("[value=visit]").hidden = !newer.length;
+  if (newer.length && !since) $("hint").prepend(el("b", {}, `${plural(newer.length, "new job")} since ${dayName(newSince)}${newer.some(r => r.good) && !me.plain ? `, ${number(newer.filter(r => r.good).length)} fit you well` : ""}. `), button("Show them", () => { $("since").value = "visit"; shown = PAGE; render(true); }, { className: "link" }), " ");
   $("list").replaceChildren(...sets[group].slice(0, shown).map(card));
   $("more").hidden = sets[group].length <= shown;
   $("views").querySelector("[value=skills]").hidden = me.plain;
-  showFew(tips); showLearn(tips, all); showSkills(); showSearch(all);
-  if (remember) store.save({ skills: [...me.skills], areas: [...me.areas], kinds: [...me.kinds], german: me.knows.german, english: me.knows.english, wish: me.wish });
+  showFew(tips); showLearn(tips, all); showSkills(); showSearch(all); showMine();
+  if (remember) store.save({ skills: [...me.skills], langs: me.langs, areas: [...me.areas], kinds: [...picked($("kinds"))], german: me.knows.german, english: me.knows.english, wish: me.wish });
 }
 
 function news(all) { // after an updated CV
@@ -120,7 +130,7 @@ function news(all) { // after an updated CV
   return fresh.length || more.length ? `New: ${[...fresh, ...more].join(", ")}. Good fits went from ${rank(jobs, { ...me, skills: before.skills, german: before.german, english: before.english }).filter(r => r.good).length} to ${all.filter(r => r.good).length}.` : "";
 }
 
-const change = (s, on) => { const skills = new Set(me.skills); for (const set of [skills, added]) on ? set.add(s) : set.delete(s); before = null; me = { ...me, skills }; render(); };
+const change = (s, on) => { const skills = new Set(me.skills); for (const set of [skills, added]) on ? set.add(s) : set.delete(s); before = null; if (!on) delete cvLangs[s]; me = on ? withSkills(me, [s]) : { ...me, skills, langs: Object.fromEntries(Object.entries(me.langs).filter(([k]) => k !== s)) }; render(); };
 
 function showFew({ more }) { // only for a CV with very few skills
   const few = !me.plain && me.skills.size < 4 && more.length;
@@ -151,7 +161,7 @@ function showSkills() {
   $("skills").replaceChildren(el("h2", {}, "Skills we found"), el("p", {}, "Click a skill to remove it. Only add what you could talk about in an interview."),
     el("p", { className: "tags" }, ...[...me.skills].sort().map(s => button(`${s} ×`, () => change(s, false), { className: "have", ariaLabel: `Remove ${s}` }))), input,
     el("datalist", { id: "allSkills" }, ...Object.keys(SKILLS).filter(s => !me.skills.has(s)).map(s => el("option", { value: s }))),
-    el("label", { className: "keep" }, el("input", { type: "checkbox", checked: remember, onchange: e => { remember = e.target.checked; store.save(null); render(); } }), "Remember my skills on this device"));
+    el("label", { className: "keep" }, el("input", { type: "checkbox", checked: remember, onchange: e => { keep(e.target.checked); render(); } }), "Remember me on this device"));
 }
 
 async function copy(b, text) {
@@ -186,13 +196,20 @@ async function takeFile(file) {
     showCheck();
     if ($("pasteBox").value.trim()) checkAd();
   }
+  if ($("words").open) { // a new version of the CV, to count the words again
+    if (cvText && me) { me = profile(mySkills()); render(); }
+    showWords(wordsJob);
+  }
 }
 function fillFrom(text) { // show the student what we found, so it can be corrected
   const skills = new Set(findSkills(text)), german = germanInCv(text), english = englishInCv(text);
   if (german !== null) level("german", german);
   if (english !== null) level("english", english);
   if (!ownAreas) tick($("areas"), suggestAreas(skills, jobs));
-  $("found").textContent = `Found: ${[plural(skills.size, "skill"), german !== null && `German ${LEVELS[german]}`, english !== null && `English ${LEVELS[english]}`].filter(Boolean).join(", ")}`;
+  cvLangs = languagesInCv(text);
+  const asked = s => jobs.filter(j => s in (j.l ?? {})).length, third = Object.keys(cvLangs).sort((a, b) => asked(b) - asked(a) || cvLangs[b] - cvLangs[a])[0];
+  if (third) { $("otherName").value = third; level("other", cvLangs[third]); showThird(); }
+  $("found").textContent = `Found: ${[plural(skills.size, "skill"), german !== null && `German ${LEVELS[german]}`, english !== null && `English ${LEVELS[english]}`, ...Object.entries(cvLangs).map(([s, l]) => `${s} ${LEVELS[l]}`)].filter(Boolean).join(", ")}`;
 }
 
 $("form").onsubmit = e => {
@@ -206,12 +223,12 @@ $("areas").onchange = () => { ownAreas = true; };
 for (const type of ["dragover", "dragleave", "drop"]) document.addEventListener(type, e => { // the whole page takes the CV
   e.preventDefault();
   $("drop").classList.toggle("over", type === "dragover");
-  if (type === "drop") { if (me && !$("check").open) screen("start"); takeFile(e.dataTransfer.files[0]); }
+  if (type === "drop") { if (me && !$("check").open && !$("words").open) screen("start"); takeFile(e.dataTransfer.files[0]); }
 });
 $("sample").onclick = () => { cvText = SAMPLE; $("fileName").textContent = "Sample CV"; fillFrom(SAMPLE); };
 $("edit").onclick = () => { fail(""); screen("start"); $("wish").focus({ preventScroll: true }); };
 $("more").onclick = () => { shown += PAGE; render(); };
-$("city").onchange = $("noGerman").onchange = $("since").onchange = () => { shown = PAGE; render(); };
+$("city").onchange = $("noGerman").onchange = $("myLang").onchange = $("since").onchange = () => { shown = PAGE; render(); };
 $("share").onclick = async () => {
   const url = location.origin + location.pathname, text = me && !me.plain ? `${plural(rank(jobs, me).filter(r => r.good).length, "student job")} in Germany fit my profile right now. Check yours, it is free:` : "Find student jobs in Germany that fit your CV. Free, no account:";
   try { if (navigator.share) return await navigator.share({ text, url }); await copy($("share"), `${text} ${url}`); } catch { /* closed by the student */ }
@@ -238,33 +255,100 @@ function checkAd() {
 }
 // The words of one ad, to use in a CV for it. With a CV, it also shows which of them are already there.
 const PARTS = { skill: "Skills", task: "Tasks and topics", study: "Fields of study", way: "How you work" };
-function wordList(title, words) {
+function wordList(title, words, counted) {
   const cv = norm(cvText), there = cvText ? words.filter(w => inCv(cv, w)) : [], rest = words.filter(w => !there.includes(w)), name = cleanTitle(title);
   const known = cvText ? rest.filter(w => { const s = findSkills(w); return s.length && s.every(x => mySkills().has(x)); }) : []; // "Datenanalyse" for a CV that says "data analysis"
   const mark = w => there.includes(w) ? "✓ " : known.includes(w) ? "≈ " : "", tag = w => el("span", { className: mark(w) ? "have" : "miss" }, mark(w) + w);
   return [el("p", { className: "strong" }, "Job title"), el("p", {}, name),
     ...Object.entries(PARTS).flatMap(([group, label]) => { const list = words.filter(w => groupOf(w) === group); return list.length ? [el("p", { className: "strong" }, label), el("p", { className: "tags" }, ...list.map(tag))] : []; }),
-    words.length ? el("p", {}, there.length ? `✓ ${there.length} of ${plural(words.length, "word")} ${there.length === 1 ? "is" : "are"} already in your CV.` : cvText ? "None of these words is in your CV yet, at least not written like this." : "") : el("p", {}, "We found no typical CV words in this ad, so read it closely."),
+    counted && words.length ? "" : words.length ? el("p", {}, there.length ? `✓ ${there.length} of ${plural(words.length, "word")} ${there.length === 1 ? "is" : "are"} already in your CV.` : cvText ? "None of these words is in your CV yet, at least not written like this." : "") : el("p", {}, "We found no typical CV words in this ad, so read it closely."),
     known.length ? el("p", {}, `≈ You have ${known.length === 1 ? "this" : "these"}, but write it differently. Use the ad's word.`) : "",
     el("p", { className: "note" }, "Only use what is true for you. An interviewer can ask about every word."),
     rest.length ? button(there.length ? `Copy the ${plural(rest.length, "other word")}` : "Copy the words", e => copy(e.target, [...(there.length ? [] : [name]), ...rest].join("\n")), { className: "main" }) : ""].filter(Boolean);
 }
+// How many words of the ad are in the CV. The student edits, adds the new file and sees the number go up.
+let counted = {};
+function showCvCheck(job) {
+  const words = job.w ?? job.s, cv = norm(cvText), n = words.filter(w => inCv(cv, w)).length, last = counted.u === job.u ? counted.n : undefined, box = $("cvCheck");
+  const file = text => button(text, () => $("file").click(), { className: "link" }), paste = el("textarea", { rows: 3, maxLength: 50000, ariaLabel: "Text of your CV", placeholder: "Paste the text of your CV" });
+  const typed = el("details", {}, el("summary", {}, "Or paste the text"), paste, button("Count the words", () => { const text = paste.value.trim(); if (text) { cvText = text; showWords(job); } }, { className: "link" }));
+  $("cvCheck").hidden = !words.length;
+  if (!cvText) return box.replaceChildren(el("p", {}, el("b", {}, "Is your CV ready for this job? ")), el("p", {}, file("Add your CV"), " and see how many of these words it has. It stays on your device."), typed);
+  counted = { u: job.u, n };
+  box.replaceChildren(el("p", { className: "count" }, el("b", {}, `${n} of ${words.length}`), ` words of this ad are in your CV.${last !== undefined && last !== n ? ` Before: ${last}.` : ""}`), el("meter", { max: words.length, value: n, ariaLabel: `${n} of ${words.length} words` }),
+    el("p", {}, n === words.length ? "All of them. Apply!" : "Changed your CV? ", n < words.length ? file("Check the new version") : ""), typed);
+}
+
+// Jobs the student saved or applied to. Kept in this browser with the title, so a closed job is still in the list.
+const LIST = "jobpulse-list";
+let mine = store.load(LIST) ?? {};
+const saveList = change => { mine = store.load(LIST) ?? mine; change(mine); const kept = store.save(Object.keys(mine).length ? mine : null, LIST); visit(); showMine(!kept); };
+const listLabel = job => mine[job.u] ? mine[job.u].applied ? "Applied ✓" : "Saved ✓" : "Save";
+function listButton(job) {
+  const b = button(listLabel(job), () => { if (mine[job.u]) return view("mine"); saveList(l => { l[job.u] = { t: job.t, co: job.co, ci: job.ci.slice(0, 3), saved: today() }; }); b.textContent = listLabel(job); }, { className: "link", ariaLabel: `Save the job: ${job.t}` });
+  b.dataset.job = job.u;
+  return b;
+}
+function showMine(lost) {
+  const all = Object.entries(mine).filter(([u]) => SAFE_LINK.test(u)), tab = $("views").querySelector("[value=mine]");
+  tab.textContent = all.length ? `My list ${all.length}` : "My list";
+  $("toMine").hidden = !all.length; $("toMine").textContent = `Open my list (${all.length})`;
+  document.querySelectorAll("[data-job]").forEach(b => { b.textContent = listLabel({ u: b.dataset.job }); });
+  const waits = j => j.applied && !j.reply ? age(j.applied) : -1, order = ([, a], [, b]) => (waits(b) >= 10) - (waits(a) >= 10) || !!a.reply - !!b.reply || (b.applied ?? b.saved).localeCompare(a.applied ?? a.saved);
+  const row = ([u, j]) => {
+    const job = jobs.find(x => x.u === u), set = change => () => saveList(l => { if (l[u]) change(l[u]); }), days = waits(j), ago = n => n <= 0 ? "today" : n === 1 ? "yesterday" : `${n} days ago`;
+    return el("li", {}, el("p", { className: "who" }, el("b", {}, j.co), ` · ${j.ci.join(", ")}`), el("h3", {}, el("a", { href: u, target: "_blank", rel: "noopener noreferrer" }, j.t)),
+      el("p", {}, j.reply ? `Reply received. Applied ${ago(age(j.applied))}.` : j.applied ? `Applied ${ago(days)}.` : `Saved ${ago(age(j.saved))}.`, !job && !j.applied ? " No longer in our list, so it may be closed." : ""),
+      days >= 10 ? el("p", { className: "nudge" }, "No reply yet? Write a short, friendly follow-up.") : "",
+      el("p", { className: "acts" }, j.applied ? j.reply ? "" : button("I got a reply", set(x => { x.reply = today(); }), { className: "link" }) : button("I applied", set(x => { x.applied = today(); }), { className: "link" }),
+        job && !j.applied ? button("Words for your CV", () => showWords(job), { className: "link" }) : "", button("Remove", () => saveList(l => { delete l[u]; }), { className: "link", ariaLabel: `Remove ${j.t}` })));
+  };
+  $("mine").replaceChildren(el("h2", {}, "My list"), el("p", {}, lost ? "Your browser blocks storage, so this list is gone when you close the page." : all.length ? "Saved in this browser only. Clearing your browser data deletes it." : "Press Save on a job and it appears here. Mark it when you apply, and we remind you after 10 days without a reply."), all.length ? el("ul", { className: "tiles" }, ...all.sort(order).map(row)) : "");
+}
+
+// New since the last visit: we remember which day's job list this browser saw. Only for students who use "Remember me" or the list.
+const VISIT = "jobpulse-visit", isNew = j => !!newSince && (j.n ?? j.d) > newSince;
+const dayName = d => age(d) < 7 ? new Date(d).toLocaleDateString("en", { weekday: "long" }) : new Date(d).toLocaleDateString("en", { day: "numeric", month: "long" });
+function visit() {
+  if (!remember && !Object.keys(mine).length) { newSince = ""; return store.save(null, VISIT); }
+  const last = store.load(VISIT);
+  if (last?.on === today()) { newSince = last.before; if (last.seen !== updated) store.save({ ...last, seen: updated }, VISIT); } // the same day: keep showing what was new this morning
+  else { newSince = last?.seen ?? ""; store.save({ on: today(), seen: updated, before: newSince }, VISIT); }
+}
+function keep(on) {
+  remember = $("keep").checked = on;
+  if (!on) store.save(null);
+  visit();
+}
+const showThird = () => { $("other").hidden = !$("otherName").value.trim(); };
+$("otherName").oninput = showThird;
+$("keep").onchange = e => keep(e.target.checked);
+$("toMine").onclick = () => { run(mySkills()); view("mine"); };
+
 function showWords(job) {
+  wordsJob = job;
   $("wordsFor").textContent = job.co;
-  $("wordsList").replaceChildren(...wordList(job.t, job.w ?? job.s));
-  $("words").showModal();
+  showCvCheck(job);
+  $("wordsList").replaceChildren(...wordList(job.t, job.w ?? job.s, true));
+  if (!$("words").open) $("words").showModal();
 }
 $("openCheck").onclick = showCheck;
 $("pasteGo").onclick = checkAd;
 
 for (const [box, options] of [[$("areas"), AREAS], [$("kinds"), KINDS]]) box.append(...Object.entries(options).map(([value, text]) => el("label", { className: "chip" }, el("input", { type: "checkbox", value }), el("span", {}, text))));
-for (const id of ["german", "english"]) $(id).append(...LEVELS.map((text, value) => el("label", { className: "chip" }, el("input", { type: "radio", name: id, value }), el("span", { title: text }, text.replace(" / native", "")))));
+$("langNames").append(...Object.keys(LANGS).map(value => el("option", { value })));
+for (const id of ["german", "english", "other"]) $(id).append(...LEVELS.slice(id === "other" ? 1 : 0).map((text, i) => el("label", { className: "chip" }, el("input", { type: "radio", name: id, value: LEVELS.indexOf(text) }), el("span", { title: text }, text.replace(" / native", "")))));
 $("views").append(...Object.entries(VIEWS).map(([value, name]) => button(name, () => view(value), { value })));
 try {
   await loadJobs();
   const saved = store.load();
+  remember = $("keep").checked = !!saved;
+  visit(); showMine();
   if (saved) {
-    remember = ownAreas = true;
+    ownAreas = true;
+    cvLangs = Object.fromEntries(Object.entries(saved.langs ?? {}).filter(([s]) => Object.hasOwn(LANGS, s)));
+    const [third] = Object.entries(cvLangs);
+    if (third) { $("otherName").value = third[0]; level("other", third[1]); showThird(); }
     tick($("areas"), new Set(saved.areas)); tick($("kinds"), new Set(saved.kinds)); level("german", saved.german ?? null); level("english", saved.english ?? null); $("wish").value = saved.wish ?? ""; dim();
     added = new Set(saved.skills.filter(s => Object.hasOwn(SKILLS, s)));
     $("found").textContent = `We remember ${plural(added.size, "skill")}. Drop a new CV to update them.`;
