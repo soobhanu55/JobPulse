@@ -15,10 +15,10 @@ I built this after applying to hundreds of student jobs myself. Most of the time
 - Lists the words of each ad that belong in a CV for it, with or without your CV: the job title, skills exactly as the ad writes them, tasks, fields of study and ways of working. With a CV it marks the ones already there, and one click copies the rest
 - Counts which missing skill would open the most jobs, and links to a page to start learning it
 - Checks a changed CV against one ad: "5 of 6 words of this ad are in your CV. Before: 2."
-- Keeps a list of saved jobs, marks where you applied, and suggests a follow-up after 10 days without a reply
+- Keeps a list of saved jobs, marks where you applied, and suggests a follow-up after 10 days without a reply. It opens from every page, and one click deletes it
 - Shows which jobs are new since your last visit
 - Compares an updated CV with the one before: "Good fits went from 3 to 9"
-- Works without a CV: every search shows the matching jobs, and a CV adds the scores
+- Works without a CV: every search shows the matching jobs, and those above your German or English level get their own group. A CV adds the scores
 - Finds jobs for a typed wish such as "cybersecurity" or "lab work", or for chosen fields
 - Checks German and English, so students who speak only one of them see what they can do. A third language can be added too, and its jobs can be filtered
 - Sorts jobs into "good fit", "learn a little first", "other fields" and "more language needed", and names the missing skills
@@ -34,7 +34,7 @@ There is no server that receives data. The browser reads the CV (`site/cv.js`) a
 
 **Sources.** Arbeitnow's free job feed, and the public job lists of the companies in `companies.json`, which use Personio, Greenhouse, Ashby, Lever, Recruitee or Workable, and the career sites in `careers.js` and `careers.json`, such as Fraunhofer, DLR, Mercedes-Benz and Volkswagen. I checked about 26,000 company job lists and kept the roughly 2,270 that had student jobs in Germany. The addresses came from [ats-scrapers](https://github.com/kalil0321/ats-scrapers) (MIT). Every job links to the original page. To add a company, add its short name from the job page address. The collector asks slowly, one company at a time, and leaves out sites that block programs or forbid them.
 
-**Why not LinkedIn, Indeed or StepStone?** Their terms do not allow copying jobs to another site. The search words and the paste box cover them instead.
+**Why not LinkedIn, Indeed or StepStone?** Their terms do not allow copying jobs to another site. You can paste an ad from there, and JobPulse checks it.
 
 **Dates.** The feed shows an old ad as new when it is imported again. In a sample of 12 student jobs, 5 were up to 7 weeks old. The collector therefore checks the real date on each ad's own page and drops the old ones.
 
