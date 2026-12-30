@@ -27,7 +27,7 @@
   <div class="hero">
     <h1>Find your <span>student job</span></h1><p id="stock">Working student jobs, internships, theses and first jobs in Germany.</p>
   </div>
-  <figure id="map"><figcaption><b>Every dot is an open job</b><span>Tap a city to see its jobs</span></figcaption><div class="light"><img id="halo" src="halo.webp" alt=""></div><canvas id="sky" aria-hidden="true"></canvas></figure>
+  <figure id="map"><figcaption><b>Every dot is an open job</b><span>Tap a city to see its jobs</span></figcaption><div class="light"><div id="ground"><img src="halo.webp" alt=""><img src="side.webp" alt=""><img src="side.webp" alt=""><img src="side.webp" alt=""><img src="side.webp" alt=""><img src="side.webp" alt=""><img src="plate.webp" alt=""></div></div><canvas id="sky" aria-hidden="true"></canvas></figure>
   <div class="find">
     <label for="wish">What job are you looking for?</label>
     <input id="wish" maxlength="120" autocomplete="off" placeholder="Cybersecurity, AI, marketing, lab work …">
@@ -53,14 +53,14 @@
 
 <main id="app" hidden>
   <div class="title"><h1 id="headline" tabindex="-1"></h1><p id="about"></p></div>
-  <section id="few" class="few"></section>
   <section id="jobs" aria-label="Jobs">
     <div class="bar"><div class="groups" id="groups" role="group" aria-label="Groups of jobs"></div>
       <div class="filters"><select id="city" aria-label="Where"></select>
         <select id="since" aria-label="Posted"><option value="">Any date</option><option value="visit" hidden>New since my last visit</option><option value="7">Last 7 days</option><option value="14">Last 14 days</option></select>
         <label><input type="checkbox" id="noGerman"> No German needed</label>
         <label id="langBox" hidden><input type="checkbox" id="myLang"> <span id="langText"></span></label></div></div>
-    <div><p id="hint"></p>
+    <p id="hint"></p>
+    <div id="scroll" tabindex="0"><section id="few" class="few"></section>
       <ol id="list"></ol>
       <button type="button" class="more" id="more">Show more jobs</button></div>
   </section>

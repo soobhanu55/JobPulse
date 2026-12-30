@@ -11,7 +11,7 @@ I built this after applying to hundreds of student jobs myself. Most of the time
 ## What it does
 
 - Shows working student jobs, internships, theses, side jobs and first jobs in Germany **from the last 30 days**, in 18 career areas from law to logistics
-- Opens with a map of Germany built from the jobs themselves: every dot is one open ad, cities become towers, chosen fields light up, and a click on a city shows its jobs. It is drawn with plain WebGL, uses fewer pixels on slow devices, and the site works the same without it
+- Opens with a map of Germany built from the jobs themselves: every bead is one open ad, cities become towers, chosen fields light up, and a click on a city shows its jobs. The jobs are drawn with plain WebGL and stand on a plate that CSS turns in 3D; it uses fewer pixels on slow devices, and the site works the same without it
 - With a CV, scores each job from 0 to 100 and says why: skills you have, skills you miss, German and English level
 - Lists the words of each ad that belong in a CV for it, with or without your CV: the job title, skills exactly as the ad writes them, tasks, fields of study and ways of working. With a CV it marks the ones already there, and one click copies the rest
 - Counts which missing skill would open the most jobs, and links to a page to start learning it
@@ -66,7 +66,7 @@ npm run collect    # refresh the job list
 
 [`research/`](research/) holds the analysis this project started with: what 184 German AI and data student jobs really ask for.
 
-Jobs from [Arbeitnow](https://www.arbeitnow.com/). PDF reader: [PDF.js](https://mozilla.github.io/pdf.js/) (Apache 2.0). Font: [Archivo](https://github.com/Omnibus-Type/Archivo).
+Jobs from [Arbeitnow](https://www.arbeitnow.com/). State borders: [Natural Earth](https://www.naturalearthdata.com/) (public domain). PDF reader: [PDF.js](https://mozilla.github.io/pdf.js/) (Apache 2.0). Font: [Archivo](https://github.com/Omnibus-Type/Archivo).
 
 ## Copyright
 
