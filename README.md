@@ -4,7 +4,7 @@
 
 **[Open JobPulse](https://jobpulse-students.vercel.app)**
 
-[![JobPulse showing jobs with a score, matching skills and what to learn next](docs/screenshot.png)](https://jobpulse-students.vercel.app)
+[![The front page: a map of Germany made of open jobs, next to the search](docs/screenshot.png)](https://jobpulse-students.vercel.app)
 
 I built this after applying to hundreds of student jobs myself. Most of the time went into finding out, ad by ad, whether I could apply at all.
 
