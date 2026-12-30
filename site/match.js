@@ -310,24 +310,6 @@ export const browse = (jobs, me) => jobs.filter(j => j.k.some(k => me.kinds.has(
 export const nearby = (jobs, me) => jobs.filter(j => j.k.some(k => me.kinds.has(k)) && !suits(j, me))
   .map(j => score(j, { ...me, want: null, areas: new Set(j.a) })).filter(r => r.short <= 0 && sum(r.have) >= 2).sort((x, y) => sum(y.have) - sum(x.have));
 
-const SEARCH = { ws: "Werkstudent", intern: "Praktikum", thesis: "Masterarbeit", side: "Minijob", junior: "Junior",
-  it: "Softwareentwicklung", data: "Data", eng: "Ingenieurwesen", arch: "Architektur", env: "Energie", sci: "Labor", health: "Gesundheit", fin: "Finance", biz: "Projektmanagement",
-  adm: "Büro", law: "Recht", hr: "HR", mkt: "Marketing", media: "Redaktion", des: "Design", edu: "Bildung", hosp: "Event", log: "Logistik" };
-
-const SEARCH_ENGLISH = { ws: "Working student", intern: "Internship", thesis: "Master thesis", side: "Student job English", junior: "Junior",
-  it: "Software", data: "Data", eng: "Engineering", arch: "Architecture", env: "Energy", sci: "Laboratory", health: "Health", fin: "Finance", biz: "Project management",
-  adm: "Office", law: "Legal", hr: "HR", mkt: "Marketing", media: "Content", des: "Design", edu: "Education", hosp: "Events", log: "Supply chain" };
-
-// Below B2 the words are English, because an English title usually means an English ad. Search words for other job portals: type of job plus area, and type of job plus the student's most wanted skills.
-export function searchWords(me, ranked) {
-  const words = me.german < 4 ? SEARCH_ENGLISH : SEARCH, wanted = s => ranked.filter(r => r.have.includes(s)).length;
-  const skills = [...me.skills].filter(s => weight(s) === 1 && !/[/(]/.test(s)).sort((a, b) => wanted(b) - wanted(a)).slice(0, 3);
-  const suits = a => sum(ranked.filter(r => r.job.a.includes(a)).flatMap(r => r.have));
-  if (me.want) return [...me.kinds].slice(0, 2).flatMap(k => [...me.want.terms.slice(0, 3), ...skills.slice(0, 1)].map(x => `${words[k]} ${x}`)).slice(0, 8);
-  const areas = [...me.areas].filter(a => words[a]).sort((a, b) => suits(b) - suits(a)).slice(0, 2).map(a => words[a]);
-  return [...me.kinds].slice(0, 2).flatMap(k => [...areas, ...skills].map(x => `${words[k]} ${x}`)).slice(0, 8);
-}
-
 // What to learn: how many ads ask for each missing skill, and how many more jobs would become a good fit with it.
 export function advise(ranked, me) {
   const open = ranked.filter(r => r.short < 2), asked = {};
