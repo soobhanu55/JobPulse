@@ -130,6 +130,14 @@ footer span + span { display: flex; gap: 1rem; }
 #pickBox #areaSet legend, #pickBox #kindSet legend { display: none; }
 #pickBox .chip span { padding: .5rem .6875rem; font-size: .875rem; }
 #pick form { position: sticky; bottom: 0; }
+#pick { width: min(52rem, 96vw); max-height: 100dvh; padding: 1rem; }
+#pick > * + * { margin-top: .625rem; }
+#pickBox #areaSet { display: grid; grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr)); gap: .3125rem; }
+#pickBox #areaSet .chip, #pickBox #areaSet span { height: 100%; }
+#pickBox #areaSet .chip span { display: flex; align-items: center; line-height: 1.15; min-height: 2.375rem; padding-block: .1875rem; }
+@media (max-height: 40rem) { #pickBox #areaSet .chip span { font-size: .75rem; min-height: 2.125rem; } #pick .main { padding-block: .5rem; } }
+@media (max-height: 40rem) and (min-width: 40rem) { #pickBox #langSet { grid-template-columns: 1fr 1fr; } }
+#pickBox #areaSet .chip span::before { flex: none; }
 #pickBox .levels span { padding-inline: 0; }
 #pickBox #langSet { grid-template-columns: minmax(0, 1fr); gap: 1rem; }
 #pickBox #langSet fieldset { display: block; }
