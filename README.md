@@ -11,6 +11,7 @@ I built this after applying to hundreds of student jobs myself. Most of the time
 ## What it does
 
 - Shows working student jobs, internships, theses, side jobs and first jobs in Germany **from the last 30 days**, in 18 career areas from law to logistics
+- Opens with a map of Germany built from the jobs themselves: every dot is one open ad, cities become towers, chosen fields light up, and a click on a city shows its jobs. It is drawn with plain WebGL, uses fewer pixels on slow devices, and the site works the same without it
 - With a CV, scores each job from 0 to 100 and says why: skills you have, skills you miss, German and English level
 - Lists the words of each ad that belong in a CV for it, with or without your CV: the job title, skills exactly as the ad writes them, tasks, fields of study and ways of working. With a CV it marks the ones already there, and one click copies the rest
 - Counts which missing skill would open the most jobs, and links to a page to start learning it

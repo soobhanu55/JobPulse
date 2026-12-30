@@ -145,3 +145,11 @@ test("without a CV every matching job is listed, the wish in the title first", (
   assert.deepEqual(browse(jobs, { ...open, want: wanted("cybersecurity") }).map(r => r.job.t), ["Werkstudent Cybersecurity", "Analyst"]);
   assert.equal(browse(jobs, open).length, 3);
 });
+
+test("PySpark and Go count as skills, a degree in electrical engineering does not", () => {
+  assert.deepEqual(findSkills("PySpark, dbt"), ["Spark / Databricks", "Data pipelines (ETL)"]);
+  assert.ok(findSkills("Python, Go, C++").includes("Go") && findSkills("Go, Python").includes("Go"));
+  assert.ok(!findSkills("We go to market fast, good to go. Python").includes("Go"));
+  assert.deepEqual(findSkills("Studium der Elektrotechnik oder Informatik"), []);
+  assert.ok(!findAreas("(Junior) Post-Produktion Video (m/w/d)").includes("eng") && findAreas("Werkstudent Produktion").includes("eng"));
+});
