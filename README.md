@@ -6,7 +6,7 @@
 
 [![The front page: a map of Germany made of open jobs, next to the search](docs/screenshot.png)](https://jobpulse-students.vercel.app)
 
-I built this after applying to hundreds of student jobs myself. Most of the time went into finding out, ad by ad, whether I could apply at all.
+I built this after applying to hundreds of student jobs myself. Most of the time went into finding out, ad by ad, whether I could apply at all. The idea came from [Nithya Prakash](https://github.com/nithya-prakash) and me together, and many of the features started as her suggestions.
 
 ## What it does
 
