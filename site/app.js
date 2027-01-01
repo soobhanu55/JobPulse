@@ -1,6 +1,7 @@
 /*! JobPulse, © 2026 Bhanu Prakash. All rights reserved. */
 import { AREAS, KINDS, LANGS, LEVELS, SKILLS, advise, browse, englishInCv, findSkills, germanInCv, languageNamed, languagesInCv, nearby, norm, rank, readAd, score, suggestAreas, wanted, withSkills } from "./match.js";
 import { readCv } from "./cv.js";
+import { prepareFlight } from "./earth.js";
 import { drawMap, FAMILY, familyOf } from "./map.js";
 import { cleanTitle, cvWords, groupOf, inCv } from "./words.js";
 
@@ -45,7 +46,7 @@ const place = () => ({ path: ["start"], win: [], y: 0, ...history.state }), dept
 const phone = matchMedia("(max-width: 39.99rem)"), paged = () => phone.matches && !!light;
 // On the results pages only the list moves. On a low screen the whole page does.
 const scroller = () => { const box = page === "jobs" ? $("scroll") : front(page) ? null : $(page); return box && getComputedStyle(box).overflowY === "auto" ? box : document.scrollingElement; };
-let page = "start", later = "", light = null; // later: where to go after a step back; light: which jobs shine on the map
+let page = "start", later = "", light = null, fly = null; // later: where to go after a step back; light: which jobs shine on the map
 function go(at) {
   const { path } = place(), known = path.indexOf(at), next = known < 0 ? [...path.filter(p => LEVEL[p] < LEVEL[at]), at] : path.slice(0, known + 1), steps = next.length - 1 - depth();
   if (steps < 0) { later = known < 0 ? at : ""; return history.go(steps); } // popstate shows it
@@ -61,22 +62,29 @@ function show() {
   document.querySelectorAll("dialog[open]").forEach(d => win.includes(d.id) || d.close());
   if (at === page) return;
   page = at;
-  const view = at === "search" ? "start search" : at === "start" ? "start" : "app", turning = paged() && front(at) && front(from);
-  document.body.className = turning && at === "search" ? "start turning" : view;
-  if (turning) { light.spin(at === "search"); setTimeout(() => { if (page === at) document.body.className = view; }, 600); } // the map turns around, and the other page comes
+  const home = from === "search" && at === "start" && paged();
+  document.body.className = at === "search" ? "start search" : at === "start" ? "start" : "app";
   $("form").hidden = !front(at); $("app").hidden = front(at);
   for (const v of Object.keys(VIEWS)) $(v).hidden = v !== at;
   $("views").querySelectorAll("[value]").forEach(b => b.setAttribute("aria-pressed", b.value === at));
   scroller().scrollTo(0, y);
   $("spot").hidden = true;
   if (front(at)) lightUp();
+  if (home) requestAnimationFrame(() => fly?.(true)); // the earth brings the map back
 }
 function openWindow(id) {
   history.pushState({ ...place(), win: [...place().win, id] }, "");
   $(id).showModal();
 }
 history.scrollRestoration = "manual";
-addEventListener("popstate", show);
+addEventListener("popstate", () => { leaving = false; fly?.stop(); show(); });
+let leaving = false;
+async function away(then) { // over the earth to the next page, if the map is there
+  if (leaving) return;
+  leaving = true; await fly?.();
+  if (leaving) { leaving = false; then(); document.body.classList.add("landed"); }
+}
+for (const type of ["click", "keydown"]) addEventListener(type, () => fly?.stop(), true); // a tap skips the flight; the click is its last part, so it cannot press something on the next page
 document.querySelectorAll("dialog").forEach(d => { d.onclose = () => { if (place().win.at(-1) === d.id) history.back(); }; });
 
 function profile(skills) { // nothing is required: a wish, a field or a CV each narrow the list on their own
@@ -155,6 +163,9 @@ function render(first) {
   $("headline").textContent = me.plain ? `${plural(reach + fits, "job")}${what ? ` for ${what}` : town ? "" : " for students"}${town ? ` in ${town}` : ""}${reach + fits < here.length ? " in your languages" : ""}` : fits ? `${plural(fits, "job")} ${town ? `in ${town} ` : ""}${fits === 1 ? "fits" : "fit"} you well` : reach ? `${plural(reach, "job")} within reach` : "Nothing close right now";
   $("about").textContent = [!me.plain && what, me.kinds.size < Object.keys(KINDS).length && [...me.kinds].map(k => KINDS[k]).join(", "), me.knows.german && `German ${LEVELS[me.german]}`, me.knows.english && `English ${LEVELS[me.english]}`, ...Object.entries(me.langs).slice(0, 3).map(([s, l]) => `${s} ${LEVELS[l]}`)].filter(Boolean).join(" · ");
   $("groups").replaceChildren(...Object.entries(names).filter(([key]) => !me.plain || sets[key].length).map(([key, name]) => { const b = button(`${name} `, () => { group = key; shown = PAGE; render(); scroller().scrollTo(0, 0); }, { disabled: !sets[key].length }); b.append(el("b", {}, number(sets[key].length))); b.setAttribute("aria-pressed", group === key); return b; }));
+  $("groupPick").replaceChildren(...Object.entries(names).filter(([key]) => sets[key].length || key === group).map(([value, name]) => el("option", { value }, `${name} (${number(sets[value].length)})`))); $("groupPick").value = group;
+  const on = ["city", "since"].filter(id => $(id).value).length + ["noGerman", "myLang"].filter(id => $(id).checked).length;
+  $("openFilter").querySelector("span").textContent = on ? `Filters ${on}` : "Filters"; $("openFilter").classList.toggle("on", !!on); $("noFilter").hidden = !on; $("apply").textContent = sets[group].length ? `Show ${plural(sets[group].length, "job")}` : "No job left";
   const asks = jobs.filter(j => j.g > 0).length;
   $("hint").replaceChildren(!all.length ? "We have no job like this right now. Try another word or field."
     : me.plain ? el("span", {}, "Want to see how well you fit? ", button("Add your CV", () => $("edit").click(), { className: "link" }), " and every job gets a score.")
@@ -259,7 +270,7 @@ function fillFrom(text) { // show the student what we found, so it can be correc
 
 $("form").onsubmit = e => {
   e.preventDefault();
-  run(mySkills());
+  page === "start" ? away(() => run(mySkills())) : run(mySkills());
 };
 const dim = () => $("areaSet").classList.toggle("dim", !!wanted($("wish").value));
 let typing;
@@ -296,21 +307,28 @@ $("sample").onclick = () => { cvText = SAMPLE; $("fileName").textContent = "Samp
 $("home").onclick = () => go("start");
 document.querySelector(".logo").onclick = e => { if (!e.ctrlKey && !e.metaKey && !e.shiftKey) { e.preventDefault(); go("start"); } };
 if (phone.matches) $("fileName").textContent = "Add your CV"; // nobody drags a file on a phone
-$("down").onclick = () => go("search");
+$("down").onclick = () => away(() => go("search"));
 $("back").onclick = () => go("start");
 let touch = null; // a swipe up or down on the map opens the search
 addEventListener("touchstart", e => { touch = page === "start" && paged() && e.touches.length === 1 && !e.target.closest("dialog, header") ? e.touches[0] : null; }, { passive: true });
-addEventListener("touchend", e => { const end = e.changedTouches[0]; if (touch && !e.touches.length && Math.abs(end.clientY - touch.clientY) > Math.max(45, 1.3 * Math.abs(end.clientX - touch.clientX))) go("search"); touch = null; }, { passive: true });
+addEventListener("touchend", e => { const end = e.changedTouches[0]; if (touch && !e.touches.length && Math.abs(end.clientY - touch.clientY) > Math.max(45, 1.3 * Math.abs(end.clientX - touch.clientX))) away(() => go("search")); touch = null; }, { passive: true });
 $("edit").onclick = () => { fail(""); if (paged()) return go("search"); addEventListener("popstate", () => $("wish").focus({ preventScroll: true }), { once: true }); go("start"); };
 addEventListener("wheel", e => { // the wheel moves the list wherever the pointer is
   const box = scroller();
   if (!front(page) && box !== document.scrollingElement && !box.contains(e.target) && !e.target.closest("dialog, select")) box.scrollBy(0, e.deltaMode ? e.deltaY * 32 : e.deltaY);
 }, { passive: true });
+$("groupPick").onchange = e => { group = e.target.value; shown = PAGE; render(); scroller().scrollTo(0, 0); };
+$("openFilter").onclick = () => openWindow("filter");
+$("noFilter").onclick = () => { $("city").value = $("since").value = ""; $("noGerman").checked = $("myLang").checked = false; shown = PAGE; render(); };
+function arrange() { // on a phone the filters have their own window and the hint moves with the list, so more jobs fit
+  if (phone.matches) { $("filterBox").append($("filters")); $("scroll").prepend($("hint")); } else { $("groups").after($("filters")); $("scroll").before($("hint")); $("filter").close(); }
+}
+phone.addEventListener("change", arrange); arrange();
 $("more").onclick = () => { shown += PAGE; render(); };
 $("city").onchange = $("noGerman").onchange = $("myLang").onchange = $("since").onchange = () => { shown = PAGE; render(); };
 $("share").onclick = async () => {
   const url = location.origin + location.pathname, text = me && !me.plain ? `${plural(rank(jobs, me).filter(r => r.good).length, "student job")} in Germany fit my profile right now. Check yours, it is free:` : "Find student jobs in Germany that fit your CV. Free, no account:";
-  try { if (navigator.share) return await navigator.share({ text, url }); await copy($("share"), `${text} ${url}`); } catch { /* closed by the student */ }
+  try { if (navigator.share) return await navigator.share({ text, url }); await copy($("share").querySelector("span"), `${text} ${url}`); } catch { /* closed by the student */ }
 };
 // Check a pasted job posting. Works before a search too, with whatever is filled in on the start page.
 function showCheck() {
@@ -371,7 +389,7 @@ function listButton(job) {
 function openList() { showMine(); openWindow("mine"); }
 function showMine(lost) {
   const all = Object.entries(mine).filter(([u]) => SAFE_LINK.test(u));
-  $("openList").textContent = all.length ? `My list ${all.length}` : "My list";
+  $("openList").querySelector("span").textContent = all.length ? `My list ${all.length}` : "My list"; $("openList").dataset.n = all.length || "";
   document.querySelectorAll("[data-job]").forEach(b => { b.textContent = listLabel({ u: b.dataset.job }); });
   const waits = j => j.applied && !j.reply ? age(j.applied) : -1, order = ([, a], [, b]) => (waits(b) >= 10) - (waits(a) >= 10) || !!a.reply - !!b.reply || (b.applied ?? b.saved).localeCompare(a.applied ?? a.saved);
   const row = ([u, j]) => {
@@ -427,6 +445,7 @@ $("views").append(...Object.entries(VIEWS).map(([value, name]) => button(name, (
 try {
   await loadJobs();
   light = drawMap($("sky"), $("map"), jobs, { ground: $("ground"), spot: showSpot, pick: city => run(mySkills(), city) });
+  if (light) fly = prepareFlight($("map"), light.place);
   $("map").classList.toggle("none", !light); $("form").classList.toggle("flat", !light); document.documentElement.classList.toggle("whole", !light); // without a map the front page is one page
   const saved = store.load();
   remember = $("keep").checked = !!saved;
