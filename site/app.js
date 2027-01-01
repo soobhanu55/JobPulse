@@ -2,7 +2,7 @@
 import { AREAS, KINDS, LANGS, LEVELS, SKILLS, advise, browse, englishInCv, findSkills, germanInCv, languageNamed, languagesInCv, nearby, norm, rank, readAd, score, suggestAreas, wanted, withSkills } from "./match.js";
 import { readCv } from "./cv.js";
 import { prepareFlight } from "./earth.js";
-import { drawMap, FAMILY, familyOf } from "./map.js";
+import { drawMap, FAMILY, familyOf, PLACE_NAMES } from "./map.js";
 import { cleanTitle, cvWords, groupOf, inCv } from "./words.js";
 
 const $ = id => document.getElementById(id), DAY = 864e5, PAGE = 20, KEY = "jobpulse", SAFE_LINK = /^https:\/\//;
@@ -103,7 +103,7 @@ document.querySelectorAll("dialog").forEach(d => {
 function profile(skills) { // nothing is required: a wish, a field or a CV each narrow the list on their own
   const kinds = picked($("kinds")), wish = $("wish").value.trim(), knows = { german: level("german"), english: level("english") }, areas = picked($("areas"));
   const third = languageNamed($("otherName").value), langs = { ...cvLangs, ...(third && { [third]: +(level("other") ?? 6) }) };
-  return { skills, wish, areas, knows, langs, plain: !skills.size, want: wanted(wish) ?? (wish && !areas.size ? { terms: [wish], inTitle: () => false, test: () => false } : null),
+  return { skills, wish, areas, knows, langs, plain: !skills.size, want: wanted(wish, PLACE_NAMES) ?? (wish && !areas.size ? { terms: [wish], inTitle: () => false, test: () => false } : null),
     kinds: kinds.size ? kinds : new Set(Object.keys(KINDS)), german: +(knows.german ?? 6), english: +(knows.english ?? 6) }; // no level chosen: hide nothing
 }
 const mySkills = () => new Set([...findSkills(`${cvText}\n${$("skillsText").value}`), ...added]);

@@ -139,6 +139,13 @@ test("typed job wishes find the right jobs", () => {
   assert.equal(wanted("  "), null); assert.equal(wanted("student job"), null);
 });
 
+test("a city in the search says where", () => {
+  const places = ["Ulm", "Neu-Ulm", "Berlin", "Frankfurt am Main", "München"], finds = (wish, city, title = "Praktikum Marketing", co = "ACME") => !!wanted(wish, places).test({ t: title, co, s: [], p: [], ci: [city] });
+  for (const [wish, city] of [["Ulm", "Ulm"], ["marketing Berlin", "Berlin"], ["marketing, berlin", "Berlin"], ["marketing in Munich", "München"], ["Frankfurt", "Frankfurt am Main"], ["neu ulm", "Neu-Ulm"], ["marketing", "Ulm"]]) assert.ok(finds(wish, city), wish);
+  for (const [wish, city] of [["Ulm", "Berlin"], ["Ulm", "Neu-Ulm"], ["marketing Berlin", "Ulm"], ["marketing, berlin", "Ulm"]]) assert.ok(!finds(wish, city), wish);
+  assert.ok(finds("IVECO Ulm", "Ulm", "Werkstudent Vertrieb", "IVECO")); assert.ok(!finds("IVECO Ulm", "Ulm")); assert.ok(!finds("accounting Ulm", "Ulm"));
+});
+
 test("without a CV every matching job is listed, the wish in the title first", () => {
   const jobs = [job(["Python"], { t: "Analyst", p: ["Cybersecurity"], d: "2026-12-26" }), job([], { t: "Werkstudent Cybersecurity", p: [], d: "2026-12-01" }), job([], { t: "Marketing", p: [], g: 6 })];
   const open = { skills: new Set(), areas: new Set(), kinds: new Set(["ws"]), german: 6, english: 6 };

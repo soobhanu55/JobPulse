@@ -261,16 +261,28 @@ export const TOPICS = {
 const topicsIn = (title, text) => Object.keys(TOPICS).filter(k => TOPICS[k].test(title) || count(text, new RegExp(TOPICS[k].source, "g")) >= 3);
 
 // Turns "cybersecurity engineer, AI" into a test for jobs. Unknown words are looked up in title, company and skills.
-export function wanted(text) {
+// Cities in the search, such as "marketing Berlin" or "IVECO Ulm", say where and not what.
+const ALSO = { munich: "muenchen", munchen: "muenchen", cologne: "koeln", koln: "koeln", nuremberg: "nuernberg", nurnberg: "nuernberg", dusseldorf: "duesseldorf", frankfurt: "frankfurt am main", hanover: "hannover", brunswick: "braunschweig" };
+const spaced = text => ` ${norm(text).replace(/[-/().]+/g, " ").replace(/\s+/g, " ").trim()} `;
+const NONE = [], lists = new Map(), cities = new Map(); // worked out once, because the search runs at every letter
+const townsOf = places => lists.get(places) ?? lists.set(places, [...places.map(p => [spaced(p), spaced(p)]), ...Object.entries(ALSO).map(([name, city]) => [` ${name} `, ` ${city} `])].sort(([a], [b]) => b.length - a.length)).get(places);
+const cityOf = c => cities.get(c) ?? cities.set(c, spaced(c)).get(c);
+export function wanted(text, places = NONE) {
   const terms = String(text).split(/[,;/\n]|\s(?:and|und|or|oder)\s/).map(t => t.trim()).filter(Boolean);
-  const wants = terms.map(term => {
-    const t = norm(term).replace(/\bai ?ml\b/, "ai ml"), topics = Object.keys(TOPICS).filter(k => TOPICS[k].test(t) || norm(k) === t || norm(k).split(" and ").includes(t));
+  const all = terms.map(term => {
+    const plain = spaced(term), town = townsOf(places).find(([name]) => plain.includes(name));
+    const t = (town ? plain.replace(town[0], " ").replace(/ (in|bei|near|um) $/, " ").trim() : norm(term)).replace(/\bai ?ml\b/, "ai ml");
+    const topics = Object.keys(TOPICS).filter(k => TOPICS[k].test(t) || norm(k) === t || norm(k).split(" and ").includes(t));
     const words = t.split(/[^a-z0-9+#]+/).filter(w => w.length > 1 && !/^(jobs?|student|working|werkstudent|praktikum|internship|intern|thesis|engineer|developer|analyst|specialist|manager|assistant|in|the|for|fuer|der|die|das)$/.test(w));
-    return { topics, words };
-  }).filter(w => w.topics.length || w.words.length);
-  if (!wants.length) return null;
-  return { terms, inTitle: job => wants.some(({ topics, words }) => { const t = norm(job.t); return topics.some(k => TOPICS[k].test(t)) || (words.length > 0 && words.every(w => t.includes(w))); }), test: job => wants.some(({ topics, words }) => {
-    if (topics.some(k => job.p?.includes(k) || TOPICS[k].test(norm(job.t)))) return true;
+    return { topics, words, town: town?.[1] };
+  }).filter(w => w.topics.length || w.words.length || w.town);
+  if (!all.length) return null;
+  // "marketing, Berlin" means marketing in Berlin; "Ulm" alone means every job there
+  const what = all.filter(w => w.topics.length || w.words.length), only = all.filter(w => !what.includes(w)).map(w => w.town), wants = what.length ? what : [{ topics: [], words: [] }];
+  const there = (job, town) => { const at = town ? [town] : only; return !at.length || job.ci.some(c => at.includes(cityOf(c))); };
+  return { terms, inTitle: job => wants.some(({ topics, words }) => { const t = norm(job.t); return topics.some(k => TOPICS[k].test(t)) || (words.length > 0 && words.every(w => t.includes(w))); }), test: job => wants.some(({ topics, words, town }) => {
+    if (!there(job, town)) return false;
+    if (!what.length || topics.some(k => job.p?.includes(k) || TOPICS[k].test(norm(job.t)))) return true;
     const hay = words.length && !topics.length ? norm(`${job.t} ${job.co} ${job.s.join(" ")}`) : "";
     return hay && words.every(w => hay.includes(w));
   }) };
