@@ -178,9 +178,9 @@ function render(first) {
   $("groups").replaceChildren(...Object.entries(names).filter(([key]) => !me.plain || sets[key].length).map(([key, name]) => { const b = button(`${name} `, () => { group = key; shown = PAGE; render(); scroller().scrollTo(0, 0); }, { disabled: !sets[key].length }); b.append(el("b", {}, number(sets[key].length))); b.setAttribute("aria-pressed", group === key); return b; }));
   $("groupPick").replaceChildren(...Object.entries(names).filter(([key]) => sets[key].length || key === group).map(([value, name]) => el("option", { value }, `${name} (${number(sets[value].length)})`))); $("groupPick").value = group;
   const on = ["city", "since"].filter(id => $(id).value).length + ["noGerman", "myLang"].filter(id => $(id).checked).length;
-  $("openFilter").querySelector("span").textContent = on ? `Filters ${on}` : "Filters"; $("openFilter").classList.toggle("on", !!on); $("noFilter").hidden = !on && group === Object.keys(names).find(g => sets[g].length); $("apply").textContent = sets[group].length ? `Show ${plural(sets[group].length, "job")}` : "No job left";
+  $("openFilter").querySelector("span").textContent = on ? `Filters ${on}` : "Filters"; $("openFilter").classList.toggle("on", !!on); $("apply").textContent = sets[group].length ? `Show ${plural(sets[group].length, "job")}` : "No job left";
   const asks = jobs.filter(j => j.g > 0).length;
-  $("hint").replaceChildren(!all.length ? "We have no job like this right now. Try another word or field."
+  $("hint").replaceChildren(!all.length ? el("span", {}, me.wish ? `Nothing for "${me.wish}" right now. If it is a company, our sources have no open student job there. Found one elsewhere? ` : "We have no job like this right now. Found one elsewhere? ", button("Check that job", showCheck, { className: "link" }))
     : me.plain ? el("span", {}, "Want to see how well you fit? ", button("Add your CV", () => $("edit").click(), { className: "link" }), " and every job gets a score.")
     : (before && first && news(all)) || { fits: `Your languages and most of your skills fit.${me.german < 4 ? ` ${number(asks)} of ${number(jobs.length)} jobs ask for German, so these are worth your time.` : " Apply to these first."}`,
       learn: "Your languages are enough. Some skills are missing, or the ad names none.", near: "Not what you searched for, but these ads ask for skills you have.", language: "These ask for more German or English than you have. The first ones are only one level away, so you can still try." }[group]);
@@ -315,8 +315,6 @@ function showPicks() {
   const say = { areaSet: ["Fields", picked($("areas")).size || ""], kindSet: ["Job type", picked($("kinds")).size || ""], langSet: ["Languages", levels.join(" ")] };
   $("picks").querySelectorAll("button").forEach(b => { const [name, now] = say[b.value]; b.replaceChildren(now && b.value === "langSet" ? now : name, now && b.value !== "langSet" ? el("b", {}, now) : ""); b.classList.toggle("on", !!now); });
   const chosen = picked($("areas")).size; document.querySelector("#areaSet .all").textContent = wanted($("wish").value) ? `"${$("wish").value.trim().slice(0, 18)}" is used instead` : chosen ? `${chosen} of ${Object.keys(AREAS).length} chosen` : `See all ${Object.keys(AREAS).length}`;
-  const some = !!(cvText || added.size || ["wish", "otherName", "skillsText"].some(id => $(id).value.trim()) || $("form").querySelector(".chip input:checked") || $("pickBox").querySelector(".chip input:checked"));
-  for (const b of document.querySelectorAll(".reset")) b.hidden = !some;
   if (phone.matches) $("go").textContent = promise();
 }
 for (const box of document.querySelectorAll("#picks, .all")) box.onclick = e => { const id = e.target.closest("button")?.value; if (!id) return; $("pickTitle").textContent = id === "langSet" && page === "search" ? "More about you" : PICKS[id]; $("pickBox").append($(id)); openWindow("pick"); };

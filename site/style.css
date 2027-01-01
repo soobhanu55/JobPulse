@@ -403,7 +403,7 @@ noscript { padding: 1.25rem; font-weight: 700; }
   .search #back svg { width: 1.5rem; }
   .search .links { display: none; }
   .search header .reset { display: flex; margin-left: auto; font-size: 1rem; }
-  .search header .reset:not([hidden]) + .logo { margin-left: .5rem; }
+  .search header .reset + .logo { margin-left: .5rem; }
   .search .logo { margin-left: auto; }
   .search.start { height: auto; }
   .search :is(.hero, #map, #picks, .card .third, .card .keep, .card .head span) { display: none; }
@@ -494,4 +494,4 @@ noscript { padding: 1.25rem; font-weight: 700; }
 }
 @media (max-width: 39.99rem) { .search #pickBox #langSet .set:not(.third) { display: none; } } /* German and English are on the page already */
 @media (min-width: 40rem) and (max-height: 40rem) { #pick { width: min(52rem, 88vw); } } /* room to tap beside the window */
-@media (min-width: 40rem) and (max-height: 26rem) { .hero .reset { display: none; } .start header .reset { display: flex; order: 1; margin-left: auto; } .start header .reset:not([hidden]) ~ .links { order: 2; margin-left: 0; } }
+@media (min-width: 40rem) and (max-height: 26rem) { .hero .reset { display: none; } .start header .reset { display: flex; order: 1; margin-left: auto; } .start header .reset ~ .links { order: 2; margin-left: 0; } }
