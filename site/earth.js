@@ -10,7 +10,7 @@ void main() {
   float sun = max(dot(n, normalize(vec3(-.45, .55, .7))), 0.), edge = pow(1. - n.z, 3.);
   gl_FragColor = vec4(land * (.35 + 1.15 * sun) + gold * (edge * .6 + pow(sun, 24.) * .07), 1.) * fade;
 }`;
-const part = (from, to, t) => { const x = Math.max(0, Math.min(1, (t - from) / (to - from))); return x * x * (3 - 2 * x); };
+export const part = (from, to, t) => { const x = Math.max(0, Math.min(1, (t - from) / (to - from))); return x * x * (3 - 2 * x); };
 const AWAY = 2100, HOME = 1500; // milliseconds
 
 // map: the element with the map. place(): where the middle of Germany is on the screen and how many pixels one unit of the map has; null when the map rests.

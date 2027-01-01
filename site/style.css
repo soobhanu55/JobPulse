@@ -456,6 +456,11 @@ noscript { padding: 1.25rem; font-weight: 700; }
 .flying #map { z-index: 7; will-change: transform, opacity; }
 .flying :is(header, .hero, .find, .card, #down, figcaption, footer, #spot) { opacity: 0; transition: opacity .35s; }
 .landed :is(header, #app, footer) { animation: land .5s ease-out; }
+.diving #map { will-change: auto; } /* the map takes the whole screen on the way into a state */
+.diving :is(.light, #sky) { position: fixed; inset: 0; width: 100%; height: 100%; }
+.entered :is(header, footer) { animation: land .5s ease-out; }
+.entered #app { animation: enter .6s cubic-bezier(.2, .8, .3, 1); }
+@keyframes enter { from { opacity: 0; transform: scale(.82); } }
 @keyframes land { from { opacity: 0; transform: translateY(1.25rem); } }
 
 /* Phone: the results. One line for the pages, one for group and filters, the rest for the jobs */
