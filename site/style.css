@@ -461,6 +461,7 @@ noscript { padding: 1.25rem; font-weight: 700; }
 #noFilter { display: block; margin-inline: auto; }
 @media (max-width: 39.99rem) {
   .app header { flex-wrap: nowrap; gap: .375rem; }
+  .app .links { display: contents; }
   .app #edit { order: -1; margin: 0 -.25rem 0 -.5rem; padding: .375rem .125rem; }
   .app .links #edit svg:first-child, #home { display: none; }
   .app .links #edit svg + svg { display: block; }

@@ -45,11 +45,11 @@ There is no server that receives data. The browser reads the CV (`site/cv.js`) a
 
 - The CV is not uploaded or stored. Only if you tick "Remember me", your browser keeps your skills, areas, job types, language levels, the job you typed and which jobs you have seen. Jobs you save in My list stay in your browser too.
 - The security policy in `vercel.json` stops the page from connecting to any other site.
-- No cookies, no tracking, no files from other companies. The PDF reader and the font are part of this repo.
+- No cookies and no files from other companies. Vercel counts the visits without cookies and without recognising anyone; the privacy page explains it. The PDF reader and the font are part of this repo.
 
 ## Limits
 
-- Only the sources above, so many jobs are missing. GitHub starts the updates, sometimes hours late, so a new ad can take a while to appear. Some career sites give no date, and those jobs are shown without one. A job that is a few weeks old may already be filled. Arbeitnow has many tech, business and marketing jobs, but few in law, teaching or science.
+- Only the sources above, so many jobs are missing. GitHub runs the updates about every two hours, so a new ad can take a while to appear. Some career sites give no date, and those jobs are shown without one. A job that is a few weeks old may already be filled. Arbeitnow has many tech, business and marketing jobs, but few in law, teaching or science.
 - Skills and German levels are found by word rules. They miss unusual wording and sometimes count a skill the ad only mentions.
 - The CV words come from the same rules and a hand-checked list. In a test on 1,009 ads, 805 gave six words or more and 7 gave none. It is not an "ATS score": every company uses different software, so nobody outside can calculate one.
 - Scanned CVs have no text to read. You can type your skills instead.
