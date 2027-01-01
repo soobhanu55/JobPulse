@@ -75,7 +75,7 @@ export function drawMap(canvas, frame, jobs, { spot, pick, ground }) {
   }
   if (!setUp()) return null;
 
-  let quality = 2, light = 1, rise = 0, hot = -1, turn = 0, aim = 0, over = false, clock = 0, last = 0, used = performance.now(), running = 0, slow = [], wide = 0, high = 0, size = 0, middle = [0, 0], shining = null, up = -1, seen = null; // up: the state below the pointer; seen: where we last looked for a city; shining: the cities with a matching job, or null for all
+  let quality = 2, light = 1, rise = 0, hot = -1, turn = 0, aim = 0, over = false, clock = 0, last = 0, used = performance.now(), running = 0, slow = [], wide = 0, high = 0, size = 0, middle = [0, 0], shining = null, up = -1, seen = null, spin = 0, leaving = false; // up: the state below the pointer; seen: where we last looked for a city; shining: the cities with a matching job, or null for all
   const lift = LANDS.map(() => 0), layers = [];
   function raise(i, by) { // by: 0 to 1 of the way to the target
     const to = i === up ? PEAK : 0;
@@ -97,20 +97,22 @@ export function drawMap(canvas, frame, jobs, { spot, pick, ground }) {
     gl.viewport(0, 0, canvas.width, canvas.height);
     size = Math.min(wide / 1.42, tall / 1.8); middle = [wide / 2, high - tall / 2 - size * .145]; // the map reaches .71 up and 1 down from its middle
     const from = canvas.getBoundingClientRect(), box = ground.parentElement.getBoundingClientRect();
-    Object.assign(ground.style, { left: `${from.left - box.left + middle[0]}px`, top: `${from.top - box.top + middle[1]}px`, fontSize: `${size}px` }); // in the ground 1em is one unit of the map
+    Object.assign(ground.style, { left: `${from.left - box.left + middle[0]}px`, top: `${from.top - box.top + middle[1]}px` }); // in the ground 1em is one unit of the map
   }
   function draw() {
+    const soft = t => t * t * (3 - 2 * t), around = turn + soft(spin) * 2 * Math.PI, zoom = spin ? 1 - .5 * soft(Math.min(1, 2.2 * (leaving ? 1 - spin : spin))) : 1, scale = size * zoom; // smaller while it turns, or the corners would leave the screen
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     gl.uniform2f(set.screen, wide, high); gl.uniform2f(set.middle, ...middle);
-    for (const [k, v] of Object.entries({ time: clock, light, rise, hot, turn, size, dot: Math.max(3, Math.min(size * .0265, 13)) * canvas.width / wide })) gl.uniform1f(set[k], v);
+    for (const [k, v] of Object.entries({ time: clock, light, rise, hot, turn: around, size: scale, dot: Math.max(3, Math.min(size * .0265, 13)) * zoom * canvas.width / wide })) gl.uniform1f(set[k], v);
     gl.uniform1fv(set.lift, lift); gl.drawArrays(gl.POINTS, 0, total);
-    ground.style.transform = `perspective(${3.4 * size}px) rotateX(${90 - TILT * 57.2958}deg) rotateZ(${-turn}rad)`; // the same view as in the shader
+    ground.style.fontSize = `${scale}px`;
+    ground.style.transform = `perspective(${3.4 * scale}px) rotateX(${90 - TILT * 57.2958}deg) rotateZ(${-around}rad)`; // the same view as in the shader
     ground.style.opacity = Math.min(1, rise * 2);
   }
   function tick(now) {
     running = 0;
-    const gone = Math.min(now - last, 100), idle = now - used, busy = light < 1 || rise < 1 || idle < 1500;
-    if (document.hidden || !canvas.clientWidth || idle > 30000) { last = 0; return; } // nobody is looking or moving: rest
+    const gone = Math.min(now - last, 100), idle = now - used, busy = light < 1 || rise < 1 || spin > 0 || idle < 1500;
+    if (document.hidden || !canvas.clientWidth || idle > 30000) { last = spin = 0; return; } // nobody is looking or moving: rest
     if (!busy && gone < 14) return wake(); // 60 pictures a second are enough, also on a faster screen
     if (last && busy) { // too slow for this device: fewer pixels first, then a still picture
       slow.push(now - last);
@@ -121,6 +123,7 @@ export function drawMap(canvas, frame, jobs, { spot, pick, ground }) {
     lift.forEach((_, i) => raise(i, quality ? Math.min(1, gone / 110) : 1));
     if (rising && lift[up] === PEAK && over && hot < 0) { const e = seen; seen = null; point(e); } // a tower may have come up below the pointer
     if (!quality) { light = rise = 1; return draw(); }
+    spin = Math.max(0, spin - gone / 1100);
     clock += gone / 1000 * Math.min(1, (30000 - idle) / 6000); // comes to rest softly
     light = Math.min(1, light + gone / 450); rise = Math.min(1, rise + gone / 2200);
     if (!over) turn += (aim + Math.sin(clock * .25) * .1 - turn) * Math.min(1, gone / 260);
@@ -156,9 +159,12 @@ export function drawMap(canvas, frame, jobs, { spot, pick, ground }) {
   canvas.addEventListener("webglcontextlost", e => e.preventDefault()); canvas.addEventListener("webglcontextrestored", () => { setUp(); fit(); move(); });
   fit(); move();
 
-  return function lightUp(chosen) { // a Set of jobs, or nothing for all
+  lightUp.spin = away => { spin = quality ? 1 : 0; leaving = away; last = 0; move(); }; // once around, when this page goes or comes back
+  return lightUp;
+
+  function lightUp(chosen) { // a Set of jobs, or nothing for all
     shining = chosen && new Set(placed.filter(j => chosen.has(j)).map(cityOf));
     placed.forEach((j, i) => { lit[2 * i] += (lit[2 * i + 1] - lit[2 * i]) * light; lit[2 * i + 1] = !chosen || chosen.has(j) ? 1 : 0; });
     gl.bindBuffer(gl.ARRAY_BUFFER, buffers.lit); gl.bufferSubData(gl.ARRAY_BUFFER, 0, lit); light = 0; move();
-  };
+  }
 }

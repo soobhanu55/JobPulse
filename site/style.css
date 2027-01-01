@@ -366,3 +366,49 @@ noscript { padding: 1.25rem; font-weight: 700; }
     @keyframes arrive { from { opacity: .2; transform: translateY(2.5rem) scale(.96); } }
   }
 }
+
+/* Phone: the front page is two pages. First the map, and a swipe below it the search. */
+#back, #down { display: none; }
+@media (max-width: 39.99rem) {
+  html:not(.whole):has(.start) { overscroll-behavior: none; }
+  :root:not(.whole) .start:not(.search) { touch-action: pinch-zoom; overflow: hidden; }
+  :root:not(.whole) .start:not(.search) :is(.find, .card) { display: none; }
+  :root:not(.whole) .start:not(.search) header { align-items: start; height: 1.75rem; }
+  :root:not(.whole) .start:not(.search) .logo { font-size: 1.375rem; }
+  :root:not(.whole) .start:not(.search) .links { flex-direction: column; align-items: end; gap: .375rem; font-size: .9375rem; position: relative; z-index: 1; }
+  :root:not(.whole) .start:not(.search) .links button { padding: .3125rem 0; }
+  :root:not(.whole) .start:not(.search) #openList { padding: .3125rem .75rem; }
+  :root:not(.whole) .start:not(.search) .hero { text-align: left; }
+  :root:not(.whole) .start:not(.search) .hero h1 { font-size: min(11vw, 6.4vh); width: min-content; white-space: nowrap; }
+  :root:not(.whole) .start:not(.search) .hero h1 span { display: block; }
+  :root:not(.whole) .start:not(.search) .hero p { margin-top: .375rem; }
+  :root:not(.whole) .start:not(.search) #map { touch-action: pinch-zoom; }
+  :root:not(.whole) .start:not(.search) #down { display: grid; justify-items: center; gap: .125rem; align-self: center; padding: .25rem 1.5rem; font-weight: 700; }
+  #down svg, #back svg { width: 1.75rem; fill: none; stroke: var(--main); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+  #down svg { animation: nod 1.6s ease-in-out infinite; }
+  .turning #map { animation: far .6s ease-in both; }
+  .turning :is(.hero, figcaption, #down, header) { opacity: 0; transition: opacity .3s; }
+  @keyframes far { 55% { opacity: 1; } to { opacity: 0; } }
+  @keyframes nod { 50% { transform: translateY(.3125rem); } }
+  @keyframes come { from { opacity: 0; transform: translateY(2.5rem); } }
+
+  .search #back { white-space: nowrap; display: flex; align-items: center; gap: .25rem; font-weight: 650; padding: .375rem .75rem .375rem .25rem; margin-left: -.375rem; }
+  .search #back svg { width: 1.5rem; }
+  .search .links { display: none; }
+  .search .logo { margin-left: auto; }
+  .search.start { height: auto; }
+  .search :is(.hero, #map) { display: none; }
+  .search #form { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); align-content: center; gap: clamp(.625rem, 2vh, 1.125rem) .875rem; animation: come .45s ease-out; }
+  .search #form > * { grid-column: auto; }
+  .search .find label { color: var(--ink); position: static; width: auto; height: auto; clip-path: none; grid-column: 1 / -1; font-size: 1.625rem; font-weight: 800; font-stretch: 112%; line-height: 1.1; }
+  .search .find #wish { grid-column: 1 / -1; padding: 1rem 1.125rem; border-radius: 16px; order: 1; }
+  .search #picks { order: 2; grid-template-columns: minmax(0, 1fr); gap: .625rem; }
+  .search #picks button { font-size: 1.0625rem; min-height: max(3.5rem, 11vh); border-radius: 16px; }
+  .search .cv { order: 3; grid-template-rows: minmax(0, 1fr) auto; gap: .5rem; }
+  .search .drop { flex-direction: column; flex-wrap: nowrap; align-items: center; gap: .5rem; border-radius: 16px; min-height: 9rem; }
+  .search .drop strong { font-size: 1.25rem; white-space: normal; overflow-wrap: anywhere; line-height: 1.15; }
+  .search #found { display: block; font-size: .875rem; line-height: 1.3; }
+  .search .note { flex-direction: column; gap: .375rem; align-items: center; }
+  .search #noCv { margin: 0; }
+  .search #go { order: 4; grid-column: 1 / -1; padding: 1rem; font-size: 1.1875rem; border-radius: 16px; }
+}
