@@ -99,6 +99,13 @@ footer span + span { display: flex; gap: 1rem; }
 #form > * { grid-column: 1; }
 .hero h1 { font-size: 3.75rem; font-weight: 850; font-stretch: 120%; line-height: .98; letter-spacing: -.035em; }
 .hero h1 span, #map b { background: var(--gold); background-clip: text; -webkit-background-clip: text; color: transparent; }
+.hero { position: relative; }
+.reset { display: flex; align-items: center; gap: .375rem; font-weight: 600; font-size: .9375rem; color: var(--pen); padding: .25rem .375rem; border-radius: 8px; }
+.reset:hover { background: #fff2; }
+.reset svg { width: 1.125rem; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.hero .reset { position: absolute; right: 0; bottom: -.25rem; }
+header .reset { display: none; }
+#noFilter { justify-self: start; font-size: .9375rem; white-space: nowrap; }
 .hero p { margin-top: .375rem; font-size: 1.125rem; color: var(--soft); }
 #map { position: relative; grid-column: 2; grid-row: 1 / span 4; touch-action: pan-y; }
 .light { position: absolute; z-index: -1; inset: -3% max(-4vw, -3rem) -6%; overflow: hidden; pointer-events: none; } /* the golden light lies on the ground of the map and turns with it */
@@ -380,6 +387,7 @@ noscript { padding: 1.25rem; font-weight: 700; }
   :root:not(.whole) .start:not(.search) .hero h1 { font-size: min(11vw, 6.4vh); width: min-content; white-space: nowrap; }
   :root:not(.whole) .start:not(.search) .hero h1 span { display: block; }
   :root:not(.whole) .start:not(.search) .hero p { margin-top: .375rem; }
+  .start:not(.search) .hero .reset { bottom: 1.75rem; right: -.375rem; gap: .25rem; font-size: clamp(.8125rem, 3.8vw, .9375rem); } /* beside the title */
   :root:not(.whole) .start:not(.search) #map { touch-action: pinch-zoom; }
   :root:not(.whole) .start:not(.search) #down { display: grid; justify-items: center; gap: .125rem; align-self: center; padding: .25rem 1.5rem; font-weight: 700; }
   #down svg, #back svg { width: 1.75rem; fill: none; stroke: var(--main); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
@@ -394,6 +402,8 @@ noscript { padding: 1.25rem; font-weight: 700; }
   .search #back { white-space: nowrap; display: flex; align-items: center; gap: .25rem; font-weight: 650; padding: .375rem .75rem .375rem .25rem; margin-left: -.375rem; }
   .search #back svg { width: 1.5rem; }
   .search .links { display: none; }
+  .search header .reset { display: flex; margin-left: auto; font-size: 1rem; }
+  .search header .reset:not([hidden]) + .logo { margin-left: .5rem; }
   .search .logo { margin-left: auto; }
   .search.start { height: auto; }
   .search :is(.hero, #map, #picks, .card .third, .card .keep, .card .head span) { display: none; }
@@ -458,7 +468,6 @@ noscript { padding: 1.25rem; font-weight: 700; }
 #filterBox .filters { display: grid; gap: 1rem; overflow: visible; font-size: 1.0625rem; }
 #filterBox select { width: 100%; padding: .75rem; font-size: 1.0625rem; }
 #filterBox label { font-weight: 600; padding: .5rem 0; }
-#noFilter { display: block; margin-inline: auto; }
 @media (max-width: 39.99rem) {
   .app header { flex-wrap: nowrap; gap: .375rem; }
   .app .links { display: contents; }
@@ -484,3 +493,5 @@ noscript { padding: 1.25rem; font-weight: 700; }
   #filter { margin-bottom: 0; width: 100%; max-width: none; border-radius: 22px 22px 0 0; }
 }
 @media (max-width: 39.99rem) { .search #pickBox #langSet .set:not(.third) { display: none; } } /* German and English are on the page already */
+@media (min-width: 40rem) and (max-height: 40rem) { #pick { width: min(52rem, 88vw); } } /* room to tap beside the window */
+@media (min-width: 40rem) and (max-height: 26rem) { .hero .reset { display: none; } .start header .reset { display: flex; order: 1; margin-left: auto; } .start header .reset:not([hidden]) ~ .links { order: 2; margin-left: 0; } }
