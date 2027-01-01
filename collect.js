@@ -42,7 +42,7 @@ async function arbeitnow(oldest) {
 const inGermany = text => /germany|deutschland/.test(text) || /\bund\b[^]*\bund\b/.test(text) && !/schweiz|oesterreich|kollektivvertrag|\bchf\b/.test(text);
 const field = (xml, name) => xml.match(new RegExp(`<${name}>(?:<!\\[CDATA\\[)?([\\s\\S]*?)(?:\\]\\]>)?</${name}>`))?.[1] ?? "";
 
-// The public job lists of six hiring systems. Each one is turned into the same simple shape.
+// The public job lists of seven hiring systems. Each one is turned into the same simple shape.
 export const SYSTEMS = {
   personio: { url: c => `https://${c}.jobs.personio.de/xml`, read: (xml, c) => (xml.match(/<position>[\s\S]*?<\/position>/g) ?? []).map(p => {
     const head = p.replace(/<jobDescriptions>[\s\S]*<\/jobDescriptions>/, ""), place = field(head, "office"), type = field(head, "employmentType");
@@ -60,6 +60,10 @@ export const SYSTEMS = {
     { title: j.title, place: j.city || j.location, german: j.country_code === "DE", url: j.careers_url, date: j.published_at?.replace(" UTC", "Z").replace(" ", "T"), text: `${j.description} ${j.requirements}`, types: [j.employment_type_code], tags: [j.department], remote: j.remote })) },
   workable: { url: c => `https://apply.workable.com/api/v1/widget/accounts/${c}?details=true`, read: text => JSON.parse(text).jobs.map(j => (
     { title: j.title, place: j.city, german: j.country === "Germany", url: j.url, date: j.published_on, text: j.description, types: [j.employment_type], tags: [j.department], remote: j.telecommuting })) },
+  softgarden: { url: c => `https://${c}.career.softgarden.de/jobs.feed.json`, read: text => (JSON.parse(text).dataFeedElement ?? []).map(({ item: j }) => {
+    const { addressLocality, addressCountry } = [j.jobLocation].flat()[0]?.address ?? {};
+    return { title: j.title, place: addressLocality, german: /^(de|deu|germany|deutschland)$/i.test(addressCountry?.name ?? addressCountry ?? ""), url: j.url, date: j.datePosted, text: j.description, types: [[j.employmentType].flat().includes("INTERN") && "internship"] };
+  }) },
 };
 
 export const fromCompany = (system, slug, company, text, oldest) => SYSTEMS[system].read(text, slug).flatMap(({ title, place, german, url, date, text, types = [], tags = [], remote }) => {
@@ -92,7 +96,7 @@ export function merge(jobs) {
   for (const j of jobs) {
     const key = norm(j.t).replace(/[^a-z0-9]+/g, " ").trim(), same = (byKey.get(key) ?? []).find(o => {
       const [a, b] = [o.co, j.co].map(c => norm(c).replace(/[^a-z0-9]/g, ""));
-      return a.startsWith(b) || b.startsWith(a);
+      return a.startsWith(b) || b.startsWith(a) || o.u === j.u; // a group and its companies list the same page
     });
     if (same) same.ci = [...new Set([...same.ci, ...j.ci])]; else byKey.set(key, [...(byKey.get(key) ?? []), { ...j, ci: [...j.ci] }]);
   }

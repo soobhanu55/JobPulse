@@ -1,6 +1,6 @@
 # JobPulse
 
-**Student jobs in Germany, from many sites in one place.** Type a job or pick a field and see about 2,400 current ads from more than 700 companies. Add your CV if you like, and see which jobs suit you, what is missing and what to learn next. Free, no account, and the CV never leaves your device.
+**Student jobs in Germany, from many sites in one place.** Type a job or pick a field and see more than 3,000 current ads from about 1,000 companies. Add your CV if you like, and see which jobs suit you, what is missing and what to learn next. Free, no account, and the CV never leaves your device.
 
 **[Open JobPulse](https://jobpulse-students.vercel.app)**
 
@@ -20,7 +20,7 @@ I built this after applying to hundreds of student jobs myself. Most of the time
 - Shows which jobs are new since your last visit
 - Compares an updated CV with the one before: "Good fits went from 3 to 9"
 - Works without a CV: every search shows the matching jobs, and those above your German or English level get their own group. A CV adds the scores
-- Finds jobs for a typed wish such as "cybersecurity" or "lab work", or for chosen fields
+- Finds jobs for a typed wish such as "cybersecurity", "marketing Berlin" or a company name, or for chosen fields
 - Checks German and English, so students who speak only one of them see what they can do. A third language can be added too, and its jobs can be filtered
 - Sorts jobs into "good fit", "learn a little first", "other fields" and "more language needed", and names the missing skills
 - Checks any job posting you paste
@@ -33,7 +33,7 @@ Arbeitnow + company sites -> collect.js (every 2 hours) -> site/jobs.json -> you
 
 There is no server that receives data. The browser reads the CV (`site/cv.js`) and does the matching (`site/match.js`). The collector uses the same matching file, so an ad in the list and an ad you paste are read by the same rules.
 
-**Sources.** Arbeitnow's free job feed, and the public job lists of the companies in `companies.json`, which use Personio, Greenhouse, Ashby, Lever, Recruitee or Workable, and the career sites in `careers.js` and `careers.json`, such as Fraunhofer, DLR, Mercedes-Benz and Volkswagen. I checked about 26,000 company job lists and kept the roughly 2,270 that had student jobs in Germany. The addresses came from [ats-scrapers](https://github.com/kalil0321/ats-scrapers) (MIT). Every job links to the original page. To add a company, add its short name from the job page address. The collector asks slowly, one company at a time, and leaves out sites that block programs or forbid them.
+**Sources.** Arbeitnow's free job feed, and the public job lists of the companies in `companies.json`, which use Personio, Greenhouse, Ashby, Lever, Recruitee, Workable or softgarden, and the career sites in `careers.js` and `careers.json`, such as Fraunhofer, DLR, Mercedes-Benz, Volkswagen and IVECO. I checked about 28,000 company job lists and kept the roughly 2,900 that had student jobs in Germany. The addresses came from [ats-scrapers](https://github.com/kalil0321/ats-scrapers) (MIT). Every job links to the original page. To add a company, add its short name from the job page address. The collector asks slowly, one company at a time, and leaves out sites that block programs or forbid them.
 
 **Why not LinkedIn, Indeed or StepStone?** Their terms do not allow copying jobs to another site. You can paste an ad from there, and JobPulse checks it.
 

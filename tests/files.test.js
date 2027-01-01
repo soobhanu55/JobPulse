@@ -80,7 +80,7 @@ test("a company feed: only student jobs in Germany that are new enough", () => {
 });
 test("the same job from two sources is shown once, with all its cities", () => {
   const a = { t: "Intern Sales (m/w/d)", co: "ACME", ci: ["Berlin"], d: "2026-12-01", u: "own" }, b = { ...a, t: "Intern Sales (m/w/d) ", co: "Acme GmbH", ci: ["Köln"], u: "feed" };
-  assert.deepEqual(merge([a, b, { ...a, co: "Other" }]).map(j => [j.co, j.u, j.ci]), [["ACME", "own", ["Berlin", "Köln"]], ["Other", "own", ["Berlin"]]]);
+  assert.deepEqual(merge([a, b, { ...a, co: "Other", u: "other" }, { ...a, co: "Parent Group" }]).map(j => [j.co, j.u, j.ci]), [["ACME", "own", ["Berlin", "Köln"]], ["Other", "other", ["Berlin"]]]);
 });
 
 test("the other hiring systems are read into the same shape", () => {
@@ -90,6 +90,7 @@ test("the other hiring systems are read into the same shape", () => {
     ashby: { jobs: [{ title, location: "Munich", address: { postalAddress: { addressCountry: "Germany" } }, jobUrl: "https://x.io/1", publishedAt: when, descriptionPlain: text }, { title, location: "Munich", isListed: false, jobUrl: "https://x.io/2", publishedAt: when }] },
     lever: [{ text: title, country: "DE", categories: { location: "Munich" }, hostedUrl: "https://x.io/1", createdAt: Date.parse(when), descriptionPlain: text, lists: [] }],
     workable: { jobs: [{ title, city: "Munich", country: "Germany", url: "https://x.io/1", published_on: "2026-12-20", description: text }, { title, city: "Paris", country: "France", url: "https://x.io/2", published_on: "2026-12-20", description: text }] },
+    softgarden: { dataFeedElement: [["DE", "https://x.io/1"], ["AT", "https://x.io/2"]].map(([addressCountry, url]) => ({ item: { title, url, datePosted: when, description: text, employmentType: ["PART_TIME"], jobLocation: { address: { addressLocality: addressCountry === "DE" ? "Munich" : "Vienna", addressCountry } } } })) },
     recruitee: { offers: [{ title, city: "Munich", country_code: "DE", careers_url: "https://x.io/1", published_at: "2026-12-20 10:00:00 UTC", description: text, requirements: "" }, { title, city: "Munich", country_code: "DE", careers_url: "javascript:alert(1)", published_at: "2026-12-20 10:00:00 UTC" }] },
   };
   for (const [system, answer] of Object.entries(answers))

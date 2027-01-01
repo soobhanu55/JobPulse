@@ -2,7 +2,7 @@
 import { AREAS, KINDS, LANGS, LEVELS, SKILLS, advise, browse, englishInCv, findSkills, germanInCv, languageNamed, languagesInCv, nearby, norm, rank, readAd, score, suggestAreas, wanted, withSkills } from "./match.js";
 import { readCv } from "./cv.js";
 import { prepareFlight } from "./earth.js";
-import { drawMap, FAMILY, familyOf } from "./map.js";
+import { drawMap, FAMILY, familyOf, PLACE_NAMES } from "./map.js";
 import { cleanTitle, cvWords, groupOf, inCv } from "./words.js";
 
 const $ = id => document.getElementById(id), DAY = 864e5, PAGE = 20, KEY = "jobpulse", SAFE_LINK = /^https:\/\//;
@@ -103,7 +103,7 @@ document.querySelectorAll("dialog").forEach(d => {
 function profile(skills) { // nothing is required: a wish, a field or a CV each narrow the list on their own
   const kinds = picked($("kinds")), wish = $("wish").value.trim(), knows = { german: level("german"), english: level("english") }, areas = picked($("areas"));
   const third = languageNamed($("otherName").value), langs = { ...cvLangs, ...(third && { [third]: +(level("other") ?? 6) }) };
-  return { skills, wish, areas, knows, langs, plain: !skills.size, want: wanted(wish) ?? (wish && !areas.size ? { terms: [wish], inTitle: () => false, test: () => false } : null),
+  return { skills, wish, areas, knows, langs, plain: !skills.size, want: wanted(wish, PLACE_NAMES) ?? (wish && !areas.size ? { terms: [wish], inTitle: () => false, test: () => false } : null),
     kinds: kinds.size ? kinds : new Set(Object.keys(KINDS)), german: +(knows.german ?? 6), english: +(knows.english ?? 6) }; // no level chosen: hide nothing
 }
 const mySkills = () => new Set([...findSkills(`${cvText}\n${$("skillsText").value}`), ...added]);
@@ -178,9 +178,9 @@ function render(first) {
   $("groups").replaceChildren(...Object.entries(names).filter(([key]) => !me.plain || sets[key].length).map(([key, name]) => { const b = button(`${name} `, () => { group = key; shown = PAGE; render(); scroller().scrollTo(0, 0); }, { disabled: !sets[key].length }); b.append(el("b", {}, number(sets[key].length))); b.setAttribute("aria-pressed", group === key); return b; }));
   $("groupPick").replaceChildren(...Object.entries(names).filter(([key]) => sets[key].length || key === group).map(([value, name]) => el("option", { value }, `${name} (${number(sets[value].length)})`))); $("groupPick").value = group;
   const on = ["city", "since"].filter(id => $(id).value).length + ["noGerman", "myLang"].filter(id => $(id).checked).length;
-  $("openFilter").querySelector("span").textContent = on ? `Filters ${on}` : "Filters"; $("openFilter").classList.toggle("on", !!on); $("noFilter").hidden = !on && group === Object.keys(names).find(g => sets[g].length); $("apply").textContent = sets[group].length ? `Show ${plural(sets[group].length, "job")}` : "No job left";
+  $("openFilter").querySelector("span").textContent = on ? `Filters ${on}` : "Filters"; $("openFilter").classList.toggle("on", !!on); $("apply").textContent = sets[group].length ? `Show ${plural(sets[group].length, "job")}` : "No job left";
   const asks = jobs.filter(j => j.g > 0).length;
-  $("hint").replaceChildren(!all.length ? "We have no job like this right now. Try another word or field."
+  $("hint").replaceChildren(!all.length ? el("span", {}, me.wish ? `Nothing for "${me.wish}" right now. If it is a company, our sources have no open student job there. Found one elsewhere? ` : "We have no job like this right now. Found one elsewhere? ", button("Check that job", showCheck, { className: "link" }))
     : me.plain ? el("span", {}, "Want to see how well you fit? ", button("Add your CV", () => $("edit").click(), { className: "link" }), " and every job gets a score.")
     : (before && first && news(all)) || { fits: `Your languages and most of your skills fit.${me.german < 4 ? ` ${number(asks)} of ${number(jobs.length)} jobs ask for German, so these are worth your time.` : " Apply to these first."}`,
       learn: "Your languages are enough. Some skills are missing, or the ad names none.", near: "Not what you searched for, but these ads ask for skills you have.", language: "These ask for more German or English than you have. The first ones are only one level away, so you can still try." }[group]);
@@ -315,8 +315,6 @@ function showPicks() {
   const say = { areaSet: ["Fields", picked($("areas")).size || ""], kindSet: ["Job type", picked($("kinds")).size || ""], langSet: ["Languages", levels.join(" ")] };
   $("picks").querySelectorAll("button").forEach(b => { const [name, now] = say[b.value]; b.replaceChildren(now && b.value === "langSet" ? now : name, now && b.value !== "langSet" ? el("b", {}, now) : ""); b.classList.toggle("on", !!now); });
   const chosen = picked($("areas")).size; document.querySelector("#areaSet .all").textContent = wanted($("wish").value) ? `"${$("wish").value.trim().slice(0, 18)}" is used instead` : chosen ? `${chosen} of ${Object.keys(AREAS).length} chosen` : `See all ${Object.keys(AREAS).length}`;
-  const some = !!(cvText || added.size || ["wish", "otherName", "skillsText"].some(id => $(id).value.trim()) || $("form").querySelector(".chip input:checked") || $("pickBox").querySelector(".chip input:checked"));
-  for (const b of document.querySelectorAll(".reset")) b.hidden = !some;
   if (phone.matches) $("go").textContent = promise();
 }
 for (const box of document.querySelectorAll("#picks, .all")) box.onclick = e => { const id = e.target.closest("button")?.value; if (!id) return; $("pickTitle").textContent = id === "langSet" && page === "search" ? "More about you" : PICKS[id]; $("pickBox").append($(id)); openWindow("pick"); };
@@ -332,7 +330,6 @@ $("home").onclick = () => go("start");
 document.querySelector(".logo").onclick = e => { if (!e.ctrlKey && !e.metaKey && !e.shiftKey) { e.preventDefault(); go("start"); } };
 if (phone.matches) $("fileName").textContent = "Add your CV"; // nobody drags a file on a phone
 $("down").onclick = () => away(() => go("search"));
-$("back").onclick = () => go("start");
 let touch = null; // a swipe up or down on the map opens the search
 addEventListener("touchstart", e => { touch = page === "start" && paged() && e.touches.length === 1 && !e.target.closest("dialog, header") ? e.touches[0] : null; }, { passive: true });
 addEventListener("touchend", e => { const end = e.changedTouches[0]; if (touch && !e.touches.length && Math.abs(end.clientY - touch.clientY) > Math.max(45, 1.3 * Math.abs(end.clientX - touch.clientX))) away(() => go("search")); touch = null; }, { passive: true });

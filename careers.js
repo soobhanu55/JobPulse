@@ -11,8 +11,26 @@ const locs = async url => [...(await (await get(url)).text()).matchAll(/<url>[\s
 const words = url => { try { return norm(decodeURIComponent(url)).replace(/[-_/+*()]+/g, " "); } catch { return norm(url); } };
 const titled = part => async sitemap => (await locs(sitemap)).filter(x => x.url.includes(part) && STUDENT.test(words(x.url)));
 
+// Onlyfy pages carry their content as data for the browser: the newest jobs first, ten at a time, and the ad as the longest text of its page.
+const data = html => [...html.matchAll(/self\.__next_f\.push\(\[1,("(?:[^"\\]|\\.)*")\]\)/g)].map(m => JSON.parse(m[1])).join("");
+const ONLYFY = {
+  async find(list, oldest) {
+    const found = [];
+    for (let page = 1; page <= 10; page++) {
+      const rows = [...data(await (await get(`${list}?page=${page}`, 2)).text()).matchAll(/"publishedAt":"([^"]+)","id":\d+,"title":("(?:[^"\\]|\\.)*"),"cityName":("(?:[^"\\]|\\.)*"|null),"positionTypeName":("(?:[^"\\]|\\.)*"|null),"jobAdUrl":"([^"]+)"/g)]
+        .map(([, date, title, place, type, url]) => ({ url, date: day(date), title: JSON.parse(title), place: JSON.parse(place), type: JSON.parse(type) ?? "" }));
+      found.push(...rows.filter(r => r.date >= oldest && STUDENT.test(norm(`${r.title} ${r.type}`))));
+      if (rows.length < 10 || rows.at(-1).date < oldest) break;
+      await sleep(1100);
+    }
+    return found;
+  },
+  read: (html, { title, place, date }) => ({ title, place, date, text: data(html).split(/\n(?=[0-9a-f]+:)/).filter(r => /^[0-9a-f]+:T/.test(r)).map(r => r.slice(r.indexOf(",") + 1)).sort((a, b) => b.length - a.length)[0] ?? "" }),
+};
+
 // More employers whose site has the same kind of list. Their address is all we need.
-const MORE = Object.entries(JSON.parse(await readFile(new URL("careers.json", import.meta.url), "utf8"))).map(([host, co]) => ({ co, list: `https://${host}/sitemap.xml`, find: titled("/job/"), german: host.endsWith(".de"), undated: true }));
+const MORE = Object.entries(JSON.parse(await readFile(new URL("careers.json", import.meta.url), "utf8"))).map(([host, co]) => host.endsWith(".onlyfy.jobs") ? { co, list: `https://${host}/de`, ...ONLYFY }
+  : { co, list: `https://${host}/sitemap.xml`, find: titled("/job/"), german: host.endsWith(".de"), undated: true });
 
 export const SITES = [
   ...MORE,
@@ -21,7 +39,7 @@ export const SITES = [
   { co: "Mercedes-Benz", list: "https://jobs.mercedes-benz.com/de-sitemap.xml", find: titled("/de/"), area: "eng" },
   { co: "Airbus", list: "https://ag.wd3.myworkdayjobs.com/Airbus/siteMap.xml", find: titled("/job/") },
   { co: "Porsche", list: "https://jobs.porsche.com/sitemap.xml", find: async (list, oldest) => (await locs(list)).filter(x => x.url.includes("ac=jobad") && x.changed >= oldest) },
-  { co: "Infineon", list: "https://jobs.infineon.com/api/pcsx/search?domain=infineon.com&location=Germany", read: readInfineon, find: async (list, oldest) => {
+  { co: "Infineon", list: "https://jobs.infineon.com/api/pcsx/search?domain=infineon.com&location=Germany", read: readInfineon, page: url => `https://jobs.infineon.com/api/pcsx/position_details?domain=infineon.com&position_id=${url.split("/").pop()}`, find: async (list, oldest) => {
     const found = new Map();
     for (const query of ["working student", "werkstudent", "internship", "praktikum", "thesis"]) for (let start = 0; start < 60; start += 10) {
       const { positions = [] } = (await (await get(`${list}&query=${encodeURIComponent(query)}&start=${start}`)).json()).data ?? {};
@@ -75,21 +93,20 @@ export function withoutTwins(jobs) {
 export async function careers(oldest, old, perRun = PER_RUN) {
   const known = new Map(old.map(j => [j.u, j])), skipped = await readJson("skipped.json", {}), failed = new Set(), jobs = [], skip = {};
   const today = day(Date.now());
-  await Promise.all(SITES.map(async site => {
+  const collect = async site => {
     const mine = [], passed = [];
     try {
       const open = await site.find(site.list, oldest), before = new Set(skipped[site.co] ?? []);
       let pages = 0;
-      for (const { url } of open) {
-        const old = known.get(url), keep = () => { if (old && findKinds(old.t).length && !ABROAD.test(norm(old.ci[0]))) mine.push(old); };
+      for (const item of open) {
+        const { url } = item, old = known.get(url), keep = () => { if (old && findKinds(old.t).length && !ABROAD.test(norm(old.ci[0]))) mine.push(old); };
         if (old?.w) { keep(); continue; }
         if (!old && before.has(url)) { passed.push(url); continue; }
         if (++pages > perRun) { keep(); continue; }
-        const target = site.read ? `https://jobs.infineon.com/api/pcsx/position_details?domain=infineon.com&position_id=${url.split("/").pop()}` : url;
-        const text = await get(target, 3).then(r => r.text()).catch(e => { if (/does not want/.test(e.message)) throw e; return ""; });
+        const text = await get(site.page?.(url) ?? url, 3).then(r => r.text()).catch(e => { if (/does not want/.test(e.message)) throw e; return ""; });
         await sleep(1200);
         if (!text) { keep(); continue; }
-        const j = toJob(site, url, site.read ? site.read(text) : readPosting(text, url), oldest);
+        const j = toJob(site, url, site.read ? site.read(text, item) : readPosting(text, url), oldest);
         // some sites give no date: a job we meet for the first time later on gets that day, the ones already open stay without a date
         if (j) mine.push(j.d ? j : { ...j, d: old ? old.d : site.co in skipped ? today : "" }); else passed.push(url);
       }
@@ -98,7 +115,9 @@ export async function careers(oldest, old, perRun = PER_RUN) {
     const ids = new Set(); // the same job in German and English: keep the one that asks for less German
     jobs.push(...withoutTwins(mine).sort((a, b) => a.g - b.g).filter(j => !j.id || !ids.has(j.id) && ids.add(j.id)));
     skip[site.co] = failed.has(site.co) ? skipped[site.co] ?? [] : passed;
-  }));
+  };
+  const shared = SITES.filter(s => s.find === ONLYFY.find); // these share one system, so one after the other
+  await Promise.all([...SITES.filter(s => !shared.includes(s)).map(collect), (async () => { for (const s of shared) { await collect(s); await sleep(1100); } })()]);
   await writeFile("skipped.json", JSON.stringify(skip));
   return { jobs, failed };
 }
