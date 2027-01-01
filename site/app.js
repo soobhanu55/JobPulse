@@ -295,7 +295,7 @@ function showPicks() {
   const chosen = picked($("areas")).size; document.querySelector("#areaSet .all").textContent = wanted($("wish").value) ? `"${$("wish").value.trim().slice(0, 18)}" is used instead` : chosen ? `${chosen} of ${Object.keys(AREAS).length} chosen` : `See all ${Object.keys(AREAS).length}`;
   if (phone.matches) $("go").textContent = promise();
 }
-for (const box of document.querySelectorAll("#picks, .all")) box.onclick = e => { const id = e.target.closest("button")?.value; if (!id) return; $("pickTitle").textContent = PICKS[id]; $("pickBox").append($(id)); openWindow("pick"); };
+for (const box of document.querySelectorAll("#picks, .all")) box.onclick = e => { const id = e.target.closest("button")?.value; if (!id) return; $("pickTitle").textContent = id === "langSet" && page === "search" ? "More about you" : PICKS[id]; $("pickBox").append($(id)); openWindow("pick"); };
 $("pick").addEventListener("close", () => { for (const id of Object.keys(PICKS)) $("picks").before($(id)); });
 matchMedia("(max-width: 70rem), (max-height: 40rem)").addEventListener("change", () => $("pick").close());
 for (const type of ["dragover", "dragleave", "drop"]) document.addEventListener(type, e => { // the whole page takes the CV

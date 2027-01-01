@@ -31,9 +31,7 @@ a:hover, .link:hover { text-decoration-thickness: 2px; }
 button, input, select, textarea { font: inherit; color: inherit; }
 button { cursor: pointer; background: none; border: 0; padding: 0; }
 button:disabled { cursor: default; opacity: .4; }
-fieldset { border: 0; padding: 0; }
-legend { font-weight: 700; padding: 0; margin-bottom: .5rem; }
-legend small { font-weight: 400; color: var(--soft); margin-left: .25rem; }
+.head { font-weight: 700; } /* plain boxes and not fieldset and legend: Safari does not put those into columns */
 input:not([type=checkbox], [type=radio], [type=file]), select, textarea { border: 1px solid #6d6f7d; border-radius: 10px; background: var(--paper); padding: .5rem .75rem; }
 textarea, dialog input { width: 100%; }
 input[type=checkbox] { accent-color: var(--pen); width: 1.0625rem; height: 1.0625rem; flex: none; margin-top: .125rem; }
@@ -126,13 +124,13 @@ footer span + span { display: flex; gap: 1rem; }
 .card { display: grid; gap: 1.125rem; }
 .card .chip span { padding: .5rem 1rem; font-size: 1.0625rem; border-radius: 11px; }
 .card .levels span { padding-inline: 0; }
-.card legend { font-size: 1.0625rem; }
-.card legend, #pickBox legend { float: left; margin: 0; flex: none; } /* floating lets the title stand beside its choices */
+.card .head { font-size: 1.0625rem; }
+.card .head, #pickBox .head { flex: none; }
 #areaSet .chips { display: contents; }
 #areaSet, #kindSet { display: flex; flex-wrap: wrap; align-items: center; gap: .4375rem; }
-.card > #areaSet legend, .card > #kindSet legend { margin-right: .5rem; }
+.card > #areaSet .head, .card > #kindSet .head { margin-right: .5rem; }
 #langSet { display: grid; grid-template-columns: 1fr 1fr; gap: .75rem 2rem; align-items: center; }
-#langSet fieldset { display: flex; align-items: center; gap: .75rem; }
+#langSet .set { display: flex; align-items: center; gap: .75rem; }
 #langSet .levels { flex: 1; }
 .third > input { flex: 1; }
 .third #other { flex: 2; }
@@ -147,7 +145,7 @@ footer span + span { display: flex; gap: 1rem; }
 #noCv { margin-left: auto; }
 .keep { display: flex; gap: .5rem; align-items: start; font-size: .9375rem; }
 #picks { display: none; }
-#pickBox #areaSet legend, #pickBox #kindSet legend { display: none; }
+#pickBox #areaSet .head, #pickBox #kindSet .head { display: none; }
 #pickBox .chip span { padding: .5rem .6875rem; font-size: .875rem; }
 #pick form { position: sticky; bottom: 0; }
 #pick { width: min(52rem, 96vw); max-height: 100dvh; padding: 1rem; }
@@ -160,8 +158,8 @@ footer span + span { display: flex; gap: 1rem; }
 #pickBox #areaSet .chip span::before { flex: none; }
 #pickBox .levels span { padding-inline: 0; }
 #pickBox #langSet { grid-template-columns: minmax(0, 1fr); gap: 1rem; }
-#pickBox #langSet fieldset { display: block; }
-#pickBox #langSet legend { float: none; margin-bottom: .375rem; }
+#pickBox #langSet .set { display: block; }
+#pickBox #langSet .head { margin-bottom: .375rem; }
 #pickBox #other { margin-top: .5rem; }
 @media (min-width: 70.01rem) and (min-height: 40.01rem) { /* everything grows and shrinks with the screen, in both directions */
   html:has(.start) { font-size: min(.8vw + 4.2px, 1.82vh, 32px); }
@@ -398,7 +396,7 @@ noscript { padding: 1.25rem; font-weight: 700; }
   .search .links { display: none; }
   .search .logo { margin-left: auto; }
   .search.start { height: auto; }
-  .search :is(.hero, #map, #picks, .card .third, .card .keep, .card legend span) { display: none; }
+  .search :is(.hero, #map, #picks, .card .third, .card .keep, .card .head span) { display: none; }
   .search #form { display: grid; grid-template: repeat(6, auto) minmax(0, 1fr) auto / minmax(0, 1fr); gap: 0; align-content: stretch; animation: come .45s ease-out; }
   .search #form > * { grid-column: 1; }
   .search .find #wish { grid-area: 1 / 1; height: 3.5rem; padding: 0 1rem 0 3.25rem; border-radius: 16px; font-size: 1.125rem; font-weight: 550; }
@@ -412,15 +410,15 @@ noscript { padding: 1.25rem; font-weight: 700; }
   .search .card > #areaSet { grid-row: 3; grid-template-columns: 1fr auto; gap: .5rem; }
   .search .card > #kindSet { grid-row: 4; grid-template-columns: minmax(0, 1fr); gap: .5rem; }
   .search .card > #langSet { grid-row: 5; grid-template-columns: minmax(0, 1fr); gap: .5rem; }
-  .search .card legend { font-size: 1rem; font-weight: 750; text-transform: capitalize; margin: 0; }
-  .search .card > #kindSet legend { text-transform: none; }
+  .search .card .head { font-size: 1rem; font-weight: 750; text-transform: capitalize; margin: 0; }
+  .search .card > #kindSet .head { text-transform: none; }
   .search .card .all { display: flex; justify-content: space-between; font-weight: 750; font-size: 1rem; }
   .search .card .link { font-size: .875rem; font-weight: 500; }
   .search .card > :is(#areaSet, #kindSet) .chips { grid-column: 1 / -1; display: grid; grid-auto-flow: column; grid-auto-columns: max-content; justify-content: start; gap: .5rem; overflow-x: auto; scrollbar-width: none; margin-right: calc(-1 * clamp(.875rem, 4vw, 3rem)); padding: 3px 1rem 3px 3px; margin-left: -3px; margin-block: -3px; }
   .search .card #areas { grid-template-rows: auto auto; }
   .search .card .chip span { font-size: .9375rem; padding: .5rem .8125rem; }
-  .search .card > #langSet fieldset:not(.third) { display: grid; grid-template-columns: 4.75rem minmax(0, 1fr); align-items: center; gap: 0; background: var(--tint); border-radius: 12px; padding-left: .75rem; }
-  .search .card > #langSet legend { font-size: .9375rem; }
+  .search .card > #langSet .set:not(.third) { display: grid; grid-template-columns: 4.75rem minmax(0, 1fr); align-items: center; gap: 0; background: var(--tint); border-radius: 12px; padding-left: .75rem; }
+  .search .card > #langSet .head { font-size: .9375rem; }
   .search .card .levels span { padding: .5625rem 0; font-size: .875rem; }
   .search .card .levels input:checked + span { background: var(--firm); color: var(--on); }
   .search #go { grid-row: 8; position: sticky; bottom: .5rem; z-index: 2; margin-top: .875rem; padding: 1rem; font-size: 1.1875rem; border-radius: 18px; }
@@ -436,7 +434,7 @@ noscript { padding: 1.25rem; font-weight: 700; }
   .search.start { gap: .375rem; padding-block: .375rem; }
   .search .find #wish { height: 2.75rem; }
   .search .cv { gap: .25rem; }
-  .search .drop { padding-block: .375rem; }
+  .search .drop { padding-block: .25rem; }
   .search .card .chip span { padding-block: .3125rem; }
   .search .card .levels span { padding: .375rem 0; }
   .search .card > :is(#areaSet, #kindSet, #langSet) { gap: .375rem; }
@@ -472,7 +470,8 @@ noscript { padding: 1.25rem; font-weight: 700; }
   .bar { display: grid; grid-template-columns: minmax(0, 1fr) auto; padding: 0; background: none !important; border: 0 !important; }
   .groups { display: none; }
   #groupPick, #openFilter { display: flex; align-items: center; gap: .5rem; height: 2.75rem; border-radius: 12px; font-size: 1rem; font-weight: 650; }
-  #groupPick { background: var(--silver); color: var(--on); border: 0; padding: 0 .75rem; }
+  #groupPick { appearance: none; -webkit-appearance: none; color: var(--on); border: 0; padding: 0 2.25rem 0 .875rem; /* Safari keeps its own dark box otherwise; the two small triangles are the arrow */
+    background: linear-gradient(45deg, #0000 50%, var(--on) 50%) calc(100% - 1.3125rem) 54% / .4375rem .4375rem no-repeat, linear-gradient(135deg, var(--on) 50%, #0000 50%) calc(100% - .875rem) 54% / .4375rem .4375rem no-repeat, var(--silver); }
   #groupPick option { background: var(--paper); color: var(--ink); }
   #openFilter { background: var(--tint); padding: 0 .875rem; }
   #openFilter.on { background: var(--main); color: var(--on); }
@@ -481,3 +480,4 @@ noscript { padding: 1.25rem; font-weight: 700; }
   #scroll #hint { margin-bottom: .625rem; }
   #filter { margin-bottom: 0; width: 100%; max-width: none; border-radius: 22px 22px 0 0; }
 }
+@media (max-width: 39.99rem) { .search #pickBox #langSet .set:not(.third) { display: none; } } /* German and English are on the page already */
