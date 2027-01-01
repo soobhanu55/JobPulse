@@ -38,19 +38,19 @@
   </div>
   <p id="error" role="alert"></p>
   <div class="card">
-    <fieldset id="areaSet"><legend><span>Or pick your </span>fields</legend><button type="button" class="link all" value="areaSet">See all</button><div class="chips" id="areas"></div></fieldset>
-    <fieldset id="kindSet"><legend>Type of job</legend><div class="chips" id="kinds"></div></fieldset>
+    <div class="set" id="areaSet" role="group" aria-labelledby="set1"><div class="head" id="set1"><span>Or pick your </span>fields</div><button type="button" class="link all" value="areaSet">See all</button><div class="chips" id="areas"></div></div>
+    <div class="set" id="kindSet" role="group" aria-labelledby="set2"><div class="head" id="set2">Type of job</div><div class="chips" id="kinds"></div></div>
     <div id="langSet">
       <p class="all">Languages <button type="button" class="link" value="langSet">More</button></p>
-      <fieldset><legend><span>Your </span>German</legend><div class="levels" id="german"></div></fieldset>
-      <fieldset><legend><span>Your </span>English</legend><div class="levels" id="english"></div></fieldset>
-      <fieldset class="third"><legend><label for="otherName">Another language</label></legend><input id="otherName" list="langNames" maxlength="40" autocomplete="off" placeholder="French, Turkish, Polish …"><datalist id="langNames"></datalist><div class="levels" id="other" hidden></div></fieldset>
+      <div class="set" role="group" aria-labelledby="set3"><div class="head" id="set3"><span>Your </span>German</div><div class="levels" id="german"></div></div>
+      <div class="set" role="group" aria-labelledby="set4"><div class="head" id="set4"><span>Your </span>English</div><div class="levels" id="english"></div></div>
+      <div class="set third" role="group" aria-labelledby="set5"><div class="head" id="set5"><label for="otherName">Another language</label></div><input id="otherName" list="langNames" maxlength="40" autocomplete="off" placeholder="French, Turkish, Polish …"><datalist id="langNames"></datalist><div class="levels" id="other" hidden></div></div>
       <label class="keep"><input type="checkbox" id="keep"> <span>Remember me and show what is new next time</span></label>
     </div>
-    <fieldset class="cv" aria-label="Your CV, optional">
+    <div class="set cv" role="group" aria-label="Your CV, optional">
       <label class="drop" id="drop"><input type="file" id="file" accept=".pdf,.docx,.txt"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6zM9 12h6M9 16h6"/></svg><strong id="fileName">Drop your CV here</strong><span id="found">for a personal score, or choose a PDF, Word or text file</span></label>
       <p class="note"><span>It stays on your device.</span> <button type="button" class="link" id="sample">Try a sample CV</button> <button type="button" class="link" id="noCv">No CV? Type your skills</button></p>
-    </fieldset>
+    </div>
     <div id="picks"><button type="button" value="areaSet">Fields</button><button type="button" value="kindSet">Job type</button><button type="button" value="langSet">Languages</button></div>
   </div>
 </form>
