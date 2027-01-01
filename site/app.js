@@ -39,32 +39,37 @@ async function loadJobs() {
 const fail = message => { $("error").textContent = message; };
 
 // Back goes one step up: from a window to its page, from Learn or Skills to the jobs, from the jobs to the front page.
-const STEP = { start: 0, jobs: 1, learn: 2, skills: 2 };
-const place = () => ({ at: "start", win: [], y: 0, ...history.state }), depth = () => STEP[place().at] + place().win.length;
+// On a phone the front page is two pages: the map, and below it the search. The history keeps the way we came.
+const LEVEL = { start: 0, search: 1, jobs: 2, learn: 3, skills: 3 }, front = at => LEVEL[at] < 2;
+const place = () => ({ path: ["start"], win: [], y: 0, ...history.state }), depth = () => place().path.length - 1 + place().win.length;
+const phone = matchMedia("(max-width: 39.99rem)"), paged = () => phone.matches && !!light;
 // On the results pages only the list moves. On a low screen the whole page does.
-const scroller = () => { const box = page === "jobs" ? $("scroll") : page === "start" ? null : $(page); return box && getComputedStyle(box).overflowY === "auto" ? box : document.scrollingElement; };
-let page = "start", light = null; // light: which jobs shine on the map
+const scroller = () => { const box = page === "jobs" ? $("scroll") : front(page) ? null : $(page); return box && getComputedStyle(box).overflowY === "auto" ? box : document.scrollingElement; };
+let page = "start", later = "", light = null; // later: where to go after a step back; light: which jobs shine on the map
 function go(at) {
-  const steps = STEP[at] - depth();
-  if (steps < 0) return history.go(steps); // popstate shows it
+  const { path } = place(), known = path.indexOf(at), next = known < 0 ? [...path.filter(p => LEVEL[p] < LEVEL[at]), at] : path.slice(0, known + 1), steps = next.length - 1 - depth();
+  if (steps < 0) { later = known < 0 ? at : ""; return history.go(steps); } // popstate shows it
   if (steps) history.replaceState({ ...place(), y: scroller().scrollTop }, "");
-  history[steps ? "pushState" : "replaceState"]({ at }, "");
+  history[steps ? "pushState" : "replaceState"]({ path: next }, "");
   show();
 }
 function show() {
-  const { at, win, y } = place();
-  if (at !== "start" && !me) return history.go(-depth()); // after a reload the results are gone
+  if (later) { const at = later; later = ""; return go(at); }
+  const { path, win, y } = place(), at = path.at(-1), from = page;
+  if (!front(at) && !me) return history.go(-depth()); // after a reload the results are gone
   if (win.some(id => !$(id).open)) return history.go(-win.length);
   document.querySelectorAll("dialog[open]").forEach(d => win.includes(d.id) || d.close());
   if (at === page) return;
   page = at;
-  document.body.className = at === "start" ? "start" : "app";
-  $("form").hidden = at !== "start"; $("app").hidden = at === "start";
+  const view = at === "search" ? "start search" : at === "start" ? "start" : "app", turning = paged() && front(at) && front(from);
+  document.body.className = turning && at === "search" ? "start turning" : view;
+  if (turning) { light.spin(at === "search"); setTimeout(() => { if (page === at) document.body.className = view; }, 600); } // the map turns around, and the other page comes
+  $("form").hidden = !front(at); $("app").hidden = front(at);
   for (const v of Object.keys(VIEWS)) $(v).hidden = v !== at;
   $("views").querySelectorAll("[value]").forEach(b => b.setAttribute("aria-pressed", b.value === at));
   scroller().scrollTo(0, y);
   $("spot").hidden = true;
-  if (at === "start") lightUp();
+  if (front(at)) lightUp();
 }
 function openWindow(id) {
   history.pushState({ ...place(), win: [...place().win, id] }, "");
@@ -85,10 +90,10 @@ const mySkills = () => new Set([...findSkills(`${cvText}\n${$("skillsText").valu
 // On the map the jobs that match are bright, the others step back.
 let spotted = "";
 const lightUp = () => { spotted = ""; showPicks(); const p = profile(new Set()); light?.(p.want || p.areas.size || p.kinds.size < Object.keys(KINDS).length ? new Set(browse(jobs, p).map(r => r.job)) : null); };
-function showSpot(city, x, y) { // the name of the city below the pointer
-  $("spot").hidden = !city;
-  if (!city) return;
-  if (city !== spotted) $("spot").replaceChildren(el("b", {}, spotted = city), ` ${plural(browse(jobs, profile(new Set())).filter(r => r.job.ci.includes(city)).length, "job")}`); // counted once for each city
+function showSpot(name, x, y, has) { // the city or the state below the pointer; has: whether a job is there
+  $("spot").hidden = !name;
+  if (!name) return;
+  if (name !== spotted) $("spot").replaceChildren(el("b", {}, spotted = name), ` ${plural(browse(jobs, profile(new Set())).filter(r => has(r.job)).length, "job")}`); // counted once for each place
   $("spot").style.transform = `translate(${Math.min(x + 14, innerWidth - $("spot").offsetWidth - 8)}px, ${y - 44}px)`;
 }
 
@@ -224,7 +229,7 @@ async function takeFile(file) {
     fillFrom(cvText);
   } catch (e) {
     cvText = "";
-    $("fileName").textContent = "Drop your CV here";
+    $("fileName").textContent = phone.matches ? "Add your CV" : "Drop your CV here";
     fail(e.message);
   }
   $("file").value = ""; // so the same file can be chosen again after an edit
@@ -263,14 +268,19 @@ $("areas").onchange = () => { ownAreas = true; lightUp(); };
 $("kinds").onchange = lightUp;
 $("langSet").onchange = () => showPicks();
 $("noCv").onclick = () => openWindow("typed");
-$("typed").addEventListener("close", () => { const n = mySkills().size; $("noCv").textContent = !cvText && n ? `You typed ${plural(n, "skill")}` : "No CV? Type your skills"; });
+$("typed").addEventListener("close", () => { const n = mySkills().size; $("noCv").textContent = !cvText && n ? `You typed ${plural(n, "skill")}` : "No CV? Type your skills"; showPicks(); });
 
 // On small screens the choices open in a window, so the front page needs no scrolling. The same boxes move there and back.
 const PICKS = { areaSet: "Pick your fields", kindSet: "Type of job", langSet: "Your languages" };
+function promise() { // the same number as the headline of the results
+  const p = profile(mySkills()), able = (p.plain ? browse(jobs, p) : rank(jobs, p)).filter(r => r.good || r.short <= 0), fits = p.plain ? 0 : able.filter(r => r.good).length;
+  return fits ? `Show ${plural(fits, "good fit")}` : able.length ? `Show ${plural(able.length, "job")}` : "Show my jobs";
+}
 function showPicks() {
   const levels = ["german", "english"].map(id => [id, level(id)]).filter(([, l]) => l !== undefined).map(([id, l]) => `${id === "german" ? "DE" : "EN"} ${LEVELS[l].slice(0, 2).replace("No", "0")}`);
   const say = { areaSet: ["Fields", picked($("areas")).size || ""], kindSet: ["Job type", picked($("kinds")).size || ""], langSet: ["Languages", levels.join(" ")] };
   $("picks").querySelectorAll("button").forEach(b => { const [name, now] = say[b.value]; b.replaceChildren(now && b.value === "langSet" ? now : name, now && b.value !== "langSet" ? el("b", {}, now) : ""); b.classList.toggle("on", !!now); });
+  if (phone.matches) $("go").textContent = promise();
 }
 $("picks").onclick = e => { const id = e.target.closest("button")?.value; if (!id) return; $("pickTitle").textContent = PICKS[id]; $("pickBox").append($(id)); openWindow("pick"); };
 $("pick").addEventListener("close", () => { for (const id of Object.keys(PICKS)) $("picks").before($(id)); });
@@ -278,15 +288,21 @@ matchMedia("(max-width: 70rem), (max-height: 40rem)").addEventListener("change",
 for (const type of ["dragover", "dragleave", "drop"]) document.addEventListener(type, e => { // the whole page takes the CV
   e.preventDefault();
   $("drop").classList.toggle("over", type === "dragover");
-  if (type === "drop") { if (me && !$("check").open && !$("words").open) go("start"); takeFile(e.dataTransfer.files[0]); }
+  if (type === "drop") { if (me && !$("check").open && !$("words").open) go(paged() ? "search" : "start"); takeFile(e.dataTransfer.files[0]); }
 });
 $("sample").onclick = () => { cvText = SAMPLE; $("fileName").textContent = "Sample CV"; fillFrom(SAMPLE); };
 $("home").onclick = () => go("start");
 document.querySelector(".logo").onclick = e => { if (!e.ctrlKey && !e.metaKey && !e.shiftKey) { e.preventDefault(); go("start"); } };
-$("edit").onclick = () => { fail(""); addEventListener("popstate", () => $("wish").focus({ preventScroll: true }), { once: true }); go("start"); };
+if (phone.matches) $("fileName").textContent = "Add your CV"; // nobody drags a file on a phone
+$("down").onclick = () => go("search");
+$("back").onclick = () => go("start");
+let touch = null; // a swipe up or down on the map opens the search
+addEventListener("touchstart", e => { touch = page === "start" && paged() && e.touches.length === 1 && !e.target.closest("dialog, header") ? e.touches[0] : null; }, { passive: true });
+addEventListener("touchend", e => { const end = e.changedTouches[0]; if (touch && !e.touches.length && Math.abs(end.clientY - touch.clientY) > Math.max(45, 1.3 * Math.abs(end.clientX - touch.clientX))) go("search"); touch = null; }, { passive: true });
+$("edit").onclick = () => { fail(""); if (paged()) return go("search"); addEventListener("popstate", () => $("wish").focus({ preventScroll: true }), { once: true }); go("start"); };
 addEventListener("wheel", e => { // the wheel moves the list wherever the pointer is
   const box = scroller();
-  if (page !== "start" && box !== document.scrollingElement && !box.contains(e.target) && !e.target.closest("dialog, select")) box.scrollBy(0, e.deltaMode ? e.deltaY * 32 : e.deltaY);
+  if (!front(page) && box !== document.scrollingElement && !box.contains(e.target) && !e.target.closest("dialog, select")) box.scrollBy(0, e.deltaMode ? e.deltaY * 32 : e.deltaY);
 }, { passive: true });
 $("more").onclick = () => { shown += PAGE; render(); };
 $("city").onchange = $("noGerman").onchange = $("myLang").onchange = $("since").onchange = () => { shown = PAGE; render(); };
@@ -409,7 +425,7 @@ $("views").append(...Object.entries(VIEWS).map(([value, name]) => button(name, (
 try {
   await loadJobs();
   light = drawMap($("sky"), $("map"), jobs, { ground: $("ground"), spot: showSpot, pick: city => run(mySkills(), city) });
-  $("map").classList.toggle("none", !light); $("form").classList.toggle("flat", !light);
+  $("map").classList.toggle("none", !light); $("form").classList.toggle("flat", !light); document.documentElement.classList.toggle("whole", !light); // without a map the front page is one page
   const saved = store.load();
   remember = $("keep").checked = !!saved;
   visit(); showMine();
