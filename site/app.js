@@ -252,6 +252,7 @@ function fillFrom(text) { // show the student what we found, so it can be correc
   const asked = s => jobs.filter(j => s in (j.l ?? {})).length, third = Object.keys(cvLangs).sort((a, b) => asked(b) - asked(a) || cvLangs[b] - cvLangs[a])[0];
   if (third) { $("otherName").value = third; level("other", cvLangs[third]); showThird(); }
   lightUp();
+  if (page === "search") $("areas").querySelector(":checked")?.parentElement.scrollIntoView({ inline: "start", block: "nearest" }); // the row of fields is wider than a phone
   $("noCv").textContent = "No CV? Type your skills";
   $("found").textContent = `Found: ${[plural(skills.size, "skill"), german !== null && `German ${LEVELS[german]}`, english !== null && `English ${LEVELS[english]}`, ...Object.entries(cvLangs).map(([s, l]) => `${s} ${LEVELS[l]}`)].filter(Boolean).join(", ")}`;
 }
@@ -280,9 +281,10 @@ function showPicks() {
   const levels = ["german", "english"].map(id => [id, level(id)]).filter(([, l]) => l !== undefined).map(([id, l]) => `${id === "german" ? "DE" : "EN"} ${LEVELS[l].slice(0, 2).replace("No", "0")}`);
   const say = { areaSet: ["Fields", picked($("areas")).size || ""], kindSet: ["Job type", picked($("kinds")).size || ""], langSet: ["Languages", levels.join(" ")] };
   $("picks").querySelectorAll("button").forEach(b => { const [name, now] = say[b.value]; b.replaceChildren(now && b.value === "langSet" ? now : name, now && b.value !== "langSet" ? el("b", {}, now) : ""); b.classList.toggle("on", !!now); });
+  const chosen = picked($("areas")).size; document.querySelector("#areaSet .all").textContent = wanted($("wish").value) ? `"${$("wish").value.trim().slice(0, 18)}" is used instead` : chosen ? `${chosen} of ${Object.keys(AREAS).length} chosen` : `See all ${Object.keys(AREAS).length}`;
   if (phone.matches) $("go").textContent = promise();
 }
-$("picks").onclick = e => { const id = e.target.closest("button")?.value; if (!id) return; $("pickTitle").textContent = PICKS[id]; $("pickBox").append($(id)); openWindow("pick"); };
+for (const box of document.querySelectorAll("#picks, .all")) box.onclick = e => { const id = e.target.closest("button")?.value; if (!id) return; $("pickTitle").textContent = PICKS[id]; $("pickBox").append($(id)); openWindow("pick"); };
 $("pick").addEventListener("close", () => { for (const id of Object.keys(PICKS)) $("picks").before($(id)); });
 matchMedia("(max-width: 70rem), (max-height: 40rem)").addEventListener("change", () => $("pick").close());
 for (const type of ["dragover", "dragleave", "drop"]) document.addEventListener(type, e => { // the whole page takes the CV
