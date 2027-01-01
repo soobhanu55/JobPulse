@@ -368,7 +368,7 @@ noscript { padding: 1.25rem; font-weight: 700; }
 }
 
 /* Phone: the front page is two pages. First the map, and a swipe below it the search. */
-#back, #down { display: none; }
+#back, #down, .all, .glass, .drop svg { display: none; }
 @media (max-width: 39.99rem) {
   html:not(.whole):has(.start) { overscroll-behavior: none; }
   :root:not(.whole) .start:not(.search) { touch-action: pinch-zoom; overflow: hidden; }
@@ -397,18 +397,47 @@ noscript { padding: 1.25rem; font-weight: 700; }
   .search .links { display: none; }
   .search .logo { margin-left: auto; }
   .search.start { height: auto; }
-  .search :is(.hero, #map) { display: none; }
-  .search #form { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); align-content: center; gap: clamp(.625rem, 2vh, 1.125rem) .875rem; animation: come .45s ease-out; }
-  .search #form > * { grid-column: auto; }
-  .search .find label { color: var(--ink); position: static; width: auto; height: auto; clip-path: none; grid-column: 1 / -1; font-size: 1.625rem; font-weight: 800; font-stretch: 112%; line-height: 1.1; }
-  .search .find #wish { grid-column: 1 / -1; padding: 1rem 1.125rem; border-radius: 16px; order: 1; }
-  .search #picks { order: 2; grid-template-columns: minmax(0, 1fr); gap: .625rem; }
-  .search #picks button { font-size: 1.0625rem; min-height: max(3.5rem, 11vh); border-radius: 16px; }
-  .search .cv { order: 3; grid-template-rows: minmax(0, 1fr) auto; gap: .5rem; }
-  .search .drop { flex-direction: column; flex-wrap: nowrap; align-items: center; gap: .5rem; border-radius: 16px; min-height: 9rem; }
-  .search .drop strong { font-size: 1.25rem; white-space: normal; overflow-wrap: anywhere; line-height: 1.15; }
-  .search #found { display: block; font-size: .875rem; line-height: 1.3; }
-  .search .note { flex-direction: column; gap: .375rem; align-items: center; }
-  .search #noCv { margin: 0; }
-  .search #go { order: 4; grid-column: 1 / -1; padding: 1rem; font-size: 1.1875rem; border-radius: 16px; }
+  .search :is(.hero, #map, #picks, .card .third, .card .keep, .card legend span) { display: none; }
+  .search #form { display: grid; grid-template: repeat(6, auto) minmax(0, 1fr) auto / minmax(0, 1fr); gap: 0; align-content: stretch; animation: come .45s ease-out; }
+  .search #form > * { grid-column: 1; }
+  .search .find #wish { grid-area: 1 / 1; height: 3.5rem; padding: 0 1rem 0 3.25rem; border-radius: 16px; font-size: 1.125rem; font-weight: 550; }
+  .search .glass { display: block; grid-area: 1 / 1; z-index: 1; pointer-events: none; align-self: center; width: 1.5rem; margin-left: 1.125rem; fill: none; stroke: var(--on); stroke-width: 2.6; stroke-linecap: round; }
+  .search .cv { grid-row: 2; gap: .5rem; margin-top: clamp(.625rem, 1.7vh, 1rem); }
+  .search .drop { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 0 1rem; text-align: left; border-radius: 18px; padding: clamp(.625rem, 1.9vh, 1.125rem) 1.125rem; }
+  .search .drop svg { display: block; grid-row: span 2; width: 2.25rem; fill: none; stroke: var(--on); stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+  .search .drop strong { font-size: 1.25rem; line-height: 1.2; }
+  .search #found { display: block; font-size: .875rem; line-height: 1.25; }
+  .search .card > :is(#areaSet, #kindSet, #langSet) { display: grid; margin-top: clamp(.5rem, 2.6vh, 2rem); }
+  .search .card > #areaSet { grid-row: 3; grid-template-columns: 1fr auto; gap: .5rem; }
+  .search .card > #kindSet { grid-row: 4; grid-template-columns: minmax(0, 1fr); gap: .5rem; }
+  .search .card > #langSet { grid-row: 5; grid-template-columns: minmax(0, 1fr); gap: .5rem; }
+  .search .card legend { font-size: 1rem; font-weight: 750; text-transform: capitalize; margin: 0; }
+  .search .card > #kindSet legend { text-transform: none; }
+  .search .card .all { display: flex; justify-content: space-between; font-weight: 750; font-size: 1rem; }
+  .search .card .link { font-size: .875rem; font-weight: 500; }
+  .search .card > :is(#areaSet, #kindSet) .chips { grid-column: 1 / -1; display: grid; grid-auto-flow: column; grid-auto-columns: max-content; justify-content: start; gap: .5rem; overflow-x: auto; scrollbar-width: none; margin-right: calc(-1 * clamp(.875rem, 4vw, 3rem)); padding: 3px 1rem 3px 3px; margin-left: -3px; margin-block: -3px; }
+  .search .card #areas { grid-template-rows: auto auto; }
+  .search .card .chip span { font-size: .9375rem; padding: .5rem .8125rem; }
+  .search .card > #langSet fieldset:not(.third) { display: grid; grid-template-columns: 4.75rem minmax(0, 1fr); align-items: center; gap: 0; background: var(--tint); border-radius: 12px; padding-left: .75rem; }
+  .search .card > #langSet legend { font-size: .9375rem; }
+  .search .card .levels span { padding: .5625rem 0; font-size: .875rem; }
+  .search .card .levels input:checked + span { background: var(--firm); color: var(--on); }
+  .search #go { grid-row: 8; position: sticky; bottom: .5rem; z-index: 2; margin-top: .875rem; padding: 1rem; font-size: 1.1875rem; border-radius: 18px; }
+}
+@media (max-width: 39.99rem) and (max-height: 46rem) {
+  .search .card #areas { grid-template-rows: auto; }
+  .search.start { gap: .5rem; padding-block: .375rem; }
+  .search .find #wish { height: 3.25rem; }
+  .search footer { font-size: min(.8125rem, 3.5vw); white-space: nowrap; }
+  .search footer span + span { gap: .75rem; }
+} /* a low phone: one row of fields */
+@media (max-width: 39.99rem) and (max-height: 38rem) {
+  .search.start { gap: .375rem; padding-block: .375rem; }
+  .search .find #wish { height: 2.75rem; }
+  .search .cv { gap: .25rem; }
+  .search .drop { padding-block: .375rem; }
+  .search .card .chip span { padding-block: .3125rem; }
+  .search .card .levels span { padding: .375rem 0; }
+  .search .card > :is(#areaSet, #kindSet, #langSet) { gap: .375rem; }
+  .search #go { padding: .6875rem; margin-top: .5rem; }
 }
