@@ -83,7 +83,6 @@ header { display: flex; align-items: center; gap: .5rem 1.5rem; }
 .links button { display: flex; align-items: center; gap: .5rem; }
 .links button:hover span { text-decoration: underline; text-underline-offset: .25em; }
 .links svg, #openFilter svg { width: 1.375rem; flex: none; fill: none; stroke: var(--main); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-.links #edit svg + svg { display: none; }
 .start #openList svg { stroke: currentColor; }
 #groupPick, #openFilter { display: none; }
 footer { display: flex; justify-content: space-between; gap: .25rem 1.5rem; font-size: .8125rem; }
@@ -377,7 +376,7 @@ noscript { padding: 1.25rem; font-weight: 700; }
 }
 
 /* Phone: the front page is two pages. First the map, and a swipe below it the search. */
-#back, #down, .all, .glass, .drop svg { display: none; }
+#down, .all, .glass, .drop svg { display: none; }
 @media (max-width: 39.99rem) {
   html:not(.whole):has(.start) { overscroll-behavior: none; }
   :root:not(.whole) .start:not(.search) { touch-action: pinch-zoom; overflow: hidden; }
@@ -390,7 +389,7 @@ noscript { padding: 1.25rem; font-weight: 700; }
   .start:not(.search) .hero .reset { bottom: 1.75rem; right: -.375rem; gap: .25rem; font-size: clamp(.8125rem, 3.8vw, .9375rem); } /* beside the title */
   :root:not(.whole) .start:not(.search) #map { touch-action: pinch-zoom; }
   :root:not(.whole) .start:not(.search) #down { display: grid; justify-items: center; gap: .125rem; align-self: center; padding: .25rem 1.5rem; font-weight: 700; }
-  #down svg, #back svg { width: 1.75rem; fill: none; stroke: var(--main); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+  #down svg { width: 1.75rem; fill: none; stroke: var(--main); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
   #down svg { animation: nod 1.6s ease-in-out infinite; }
   :is(.start, .app) .logo span { display: none; }
   :is(.start, .app) .logo { font-size: 2rem; }
@@ -399,12 +398,8 @@ noscript { padding: 1.25rem; font-weight: 700; }
   @keyframes nod { 50% { transform: translateY(.3125rem); } }
   @keyframes come { from { opacity: 0; transform: translateY(2.5rem); } }
 
-  .search #back { white-space: nowrap; display: flex; align-items: center; gap: .25rem; font-weight: 650; padding: .375rem .75rem .375rem .25rem; margin-left: -.375rem; }
-  .search #back svg { width: 1.5rem; }
   .search .links { display: none; }
   .search header .reset { display: flex; margin-left: auto; font-size: 1rem; }
-  .search header .reset + .logo { margin-left: .5rem; }
-  .search .logo { margin-left: auto; }
   .search.start { height: auto; }
   .search :is(.hero, #map, #picks, .card .third, .card .keep, .card .head span) { display: none; }
   .search #form { display: grid; grid-template: repeat(6, auto) minmax(0, 1fr) auto / minmax(0, 1fr); gap: 0; align-content: stretch; animation: come .45s ease-out; }
@@ -469,15 +464,15 @@ noscript { padding: 1.25rem; font-weight: 700; }
 #filterBox select { width: 100%; padding: .75rem; font-size: 1.0625rem; }
 #filterBox label { font-weight: 600; padding: .5rem 0; }
 @media (max-width: 39.99rem) {
-  .app header { flex-wrap: nowrap; gap: .375rem; }
+  .app header { flex-wrap: nowrap; gap: .375rem; padding-block: .375rem; }
+  .app #app { padding-top: .5rem; }
   .app .links { display: contents; }
-  .app #edit { order: -1; margin: 0 -.25rem 0 -.5rem; padding: .375rem .125rem; }
-  .app .links #edit svg:first-child, #home { display: none; }
-  .app .links #edit svg + svg { display: block; }
-  .app .logo { font-size: 1.75rem; }
-  .app #views { order: 0; width: auto; margin: 0 auto 0 .25rem; gap: 0; }
+  .app :is(#edit, #home, .logo) { display: none; } /* the phone has its own way back */
+  .start.search .logo { order: -1; font-size: 1.25rem; }
+  .search.start header { min-height: 1.75rem; }
+  .app #views { order: 0; width: auto; margin: 0 auto 0 0; gap: .25rem; }
   .app #openCheck { order: 0; margin: 0; }
-  .app .links button:not(#edit) { padding: .375rem .25rem; }
+  .app .links button { padding: .375rem; }
   #views button { padding: .375rem clamp(.3125rem, 2vw, .625rem); font-size: clamp(.8125rem, 3.8vw, .9375rem); }
   .bar { display: grid; grid-template-columns: minmax(0, 1fr) auto; padding: 0; background: none !important; border: 0 !important; }
   .groups { display: none; }

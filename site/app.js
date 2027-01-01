@@ -330,7 +330,6 @@ $("home").onclick = () => go("start");
 document.querySelector(".logo").onclick = e => { if (!e.ctrlKey && !e.metaKey && !e.shiftKey) { e.preventDefault(); go("start"); } };
 if (phone.matches) $("fileName").textContent = "Add your CV"; // nobody drags a file on a phone
 $("down").onclick = () => away(() => go("search"));
-$("back").onclick = () => go("start");
 let touch = null; // a swipe up or down on the map opens the search
 addEventListener("touchstart", e => { touch = page === "start" && paged() && e.touches.length === 1 && !e.target.closest("dialog, header") ? e.touches[0] : null; }, { passive: true });
 addEventListener("touchend", e => { const end = e.changedTouches[0]; if (touch && !e.touches.length && Math.abs(end.clientY - touch.clientY) > Math.max(45, 1.3 * Math.abs(end.clientX - touch.clientX))) away(() => go("search")); touch = null; }, { passive: true });

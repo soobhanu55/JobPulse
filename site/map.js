@@ -121,9 +121,7 @@ export function drawMap(canvas, frame, jobs, { spot, pick, ground }) {
       if (slow.length === 40) { const usual = slow.sort((x, y) => x - y)[20]; slow = []; if (usual > 30) { quality--; fit(); } }
     }
     last = now;
-    const rising = up >= 0 && lift[up] < PEAK;
     lift.forEach((_, i) => raise(i, quality ? Math.min(1, gone / 110) : 1));
-    if (rising && lift[up] === PEAK && over && hot < 0) { const e = seen; seen = null; point(e); } // a tower may have come up below the pointer
     if (!quality) { light = rise = 1; return draw(); }
     clock += gone / 1000 * Math.min(1, (30000 - idle) / 6000); // comes to rest softly
     light = Math.min(1, light + gone / 450); rise = Math.min(1, rise + gone / 2200);
