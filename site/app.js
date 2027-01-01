@@ -92,7 +92,13 @@ async function glow() { // on a phone golden light grows out of the button, fill
   requestAnimationFrame(() => { light.animate({ opacity: [1, 0] }, { duration: 620, easing: "ease-out", fill: "forwards" }).finished.then(() => light.remove()); }); // the jobs are ready by then
 }
 for (const type of ["click", "keydown"]) addEventListener(type, () => fly?.stop(), true); // a tap skips the flight; the click is its last part, so it cannot press something on the next page
-document.querySelectorAll("dialog").forEach(d => { d.onclose = () => { if (place().win.at(-1) === d.id) history.back(); }; });
+document.querySelectorAll("dialog").forEach(d => {
+  d.onclose = () => { if (place().win.at(-1) === d.id) history.back(); };
+  let beside = false; // a click next to the window closes it, but not a text selection that ends there
+  const out = e => { const r = d.getBoundingClientRect(); return e.target === d && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom); };
+  d.addEventListener("pointerdown", e => { beside = out(e); });
+  d.addEventListener("click", e => { if (beside && out(e)) d.close(); });
+});
 
 function profile(skills) { // nothing is required: a wish, a field or a CV each narrow the list on their own
   const kinds = picked($("kinds")), wish = $("wish").value.trim(), knows = { german: level("german"), english: level("english") }, areas = picked($("areas"));
@@ -172,7 +178,7 @@ function render(first) {
   $("groups").replaceChildren(...Object.entries(names).filter(([key]) => !me.plain || sets[key].length).map(([key, name]) => { const b = button(`${name} `, () => { group = key; shown = PAGE; render(); scroller().scrollTo(0, 0); }, { disabled: !sets[key].length }); b.append(el("b", {}, number(sets[key].length))); b.setAttribute("aria-pressed", group === key); return b; }));
   $("groupPick").replaceChildren(...Object.entries(names).filter(([key]) => sets[key].length || key === group).map(([value, name]) => el("option", { value }, `${name} (${number(sets[value].length)})`))); $("groupPick").value = group;
   const on = ["city", "since"].filter(id => $(id).value).length + ["noGerman", "myLang"].filter(id => $(id).checked).length;
-  $("openFilter").querySelector("span").textContent = on ? `Filters ${on}` : "Filters"; $("openFilter").classList.toggle("on", !!on); $("noFilter").hidden = !on; $("apply").textContent = sets[group].length ? `Show ${plural(sets[group].length, "job")}` : "No job left";
+  $("openFilter").querySelector("span").textContent = on ? `Filters ${on}` : "Filters"; $("openFilter").classList.toggle("on", !!on); $("noFilter").hidden = !on && group === Object.keys(names).find(g => sets[g].length); $("apply").textContent = sets[group].length ? `Show ${plural(sets[group].length, "job")}` : "No job left";
   const asks = jobs.filter(j => j.g > 0).length;
   $("hint").replaceChildren(!all.length ? "We have no job like this right now. Try another word or field."
     : me.plain ? el("span", {}, "Want to see how well you fit? ", button("Add your CV", () => $("edit").click(), { className: "link" }), " and every job gets a score.")
@@ -285,11 +291,20 @@ $("wish").oninput = () => { dim(); clearTimeout(typing); typing = setTimeout(lig
 $("file").onchange = e => takeFile(e.target.files[0]);
 $("areas").onchange = () => { ownAreas = true; lightUp(); };
 $("kinds").onchange = lightUp;
+for (const id of ["german", "english", "other"]) $(id).addEventListener("change", e => { if (e.target.checked) level(id, e.target.value); }); // one level at most, and a second click takes it back
 $("langSet").onchange = () => showPicks();
+for (const b of document.querySelectorAll(".reset")) b.onclick = () => { // as on the first visit
+  for (const id of ["areas", "kinds", "german", "english", "other"]) tick($(id), new Set());
+  for (const id of ["wish", "otherName", "skillsText"]) $(id).value = "";
+  cvText = ""; cvLangs = {}; added = new Set(); ownAreas = false; fail(""); dim(); showThird(); store.save(null);
+  $("fileName").textContent = phone.matches ? "Add your CV" : "Drop your CV here"; $("found").textContent = CV_HINT; $("noCv").textContent = "No CV? Type your skills";
+  lightUp();
+};
 $("noCv").onclick = () => openWindow("typed");
 $("typed").addEventListener("close", () => { const n = mySkills().size; $("noCv").textContent = !cvText && n ? `You typed ${plural(n, "skill")}` : "No CV? Type your skills"; showPicks(); });
 
 // On small screens the choices open in a window, so the front page needs no scrolling. The same boxes move there and back.
+const CV_HINT = $("found").textContent;
 const PICKS = { areaSet: "Pick your fields", kindSet: "Type of job", langSet: "Your languages" };
 function promise() { // the same number as the headline of the results
   const p = profile(mySkills()), able = (p.plain ? browse(jobs, p) : rank(jobs, p)).filter(r => r.good || r.short <= 0), fits = p.plain ? 0 : able.filter(r => r.good).length;
@@ -300,6 +315,8 @@ function showPicks() {
   const say = { areaSet: ["Fields", picked($("areas")).size || ""], kindSet: ["Job type", picked($("kinds")).size || ""], langSet: ["Languages", levels.join(" ")] };
   $("picks").querySelectorAll("button").forEach(b => { const [name, now] = say[b.value]; b.replaceChildren(now && b.value === "langSet" ? now : name, now && b.value !== "langSet" ? el("b", {}, now) : ""); b.classList.toggle("on", !!now); });
   const chosen = picked($("areas")).size; document.querySelector("#areaSet .all").textContent = wanted($("wish").value) ? `"${$("wish").value.trim().slice(0, 18)}" is used instead` : chosen ? `${chosen} of ${Object.keys(AREAS).length} chosen` : `See all ${Object.keys(AREAS).length}`;
+  const some = !!(cvText || added.size || ["wish", "otherName", "skillsText"].some(id => $(id).value.trim()) || $("form").querySelector(".chip input:checked") || $("pickBox").querySelector(".chip input:checked"));
+  for (const b of document.querySelectorAll(".reset")) b.hidden = !some;
   if (phone.matches) $("go").textContent = promise();
 }
 for (const box of document.querySelectorAll("#picks, .all")) box.onclick = e => { const id = e.target.closest("button")?.value; if (!id) return; $("pickTitle").textContent = id === "langSet" && page === "search" ? "More about you" : PICKS[id]; $("pickBox").append($(id)); openWindow("pick"); };
@@ -326,7 +343,7 @@ addEventListener("wheel", e => { // the wheel moves the list wherever the pointe
 }, { passive: true });
 $("groupPick").onchange = e => { group = e.target.value; shown = PAGE; render(); scroller().scrollTo(0, 0); };
 $("openFilter").onclick = () => openWindow("filter");
-$("noFilter").onclick = () => { $("city").value = $("since").value = ""; $("noGerman").checked = $("myLang").checked = false; shown = PAGE; render(); };
+$("noFilter").onclick = () => { $("city").value = $("since").value = ""; $("noGerman").checked = $("myLang").checked = false; shown = PAGE; render(true); scroller().scrollTo(0, 0); };
 function arrange() { // on a phone the filters have their own window and the hint moves with the list, so more jobs fit
   if (phone.matches) { $("filterBox").append($("filters")); $("scroll").prepend($("hint")); } else { $("groups").after($("filters")); $("scroll").before($("hint")); $("filter").close(); }
 }
@@ -447,7 +464,7 @@ $("pasteGo").onclick = checkAd;
 
 for (const [box, options] of [[$("areas"), AREAS], [$("kinds"), KINDS]]) box.append(...Object.entries(options).map(([value, text]) => el("label", { className: box.id === "areas" ? `chip ${FAMILY[value] ?? "folk"}` : "chip" }, el("input", { type: "checkbox", value }), el("span", {}, text))));
 $("langNames").append(...Object.keys(LANGS).map(value => el("option", { value })));
-for (const id of ["german", "english", "other"]) $(id).append(...LEVELS.slice(id === "other" ? 1 : 0).map((text, i) => el("label", { className: "chip" }, el("input", { type: "radio", name: id, value: LEVELS.indexOf(text) }), el("span", { title: text }, text.replace(" / native", "")))));
+for (const id of ["german", "english", "other"]) $(id).append(...LEVELS.slice(id === "other" ? 1 : 0).map((text, i) => el("label", { className: "chip" }, el("input", { type: "checkbox", value: LEVELS.indexOf(text) }), el("span", { title: text }, text.replace(" / native", "")))));
 $("views").append(...Object.entries(VIEWS).map(([value, name]) => button(name, () => go(value), { value })));
 try {
   await loadJobs();
