@@ -79,10 +79,17 @@ function openWindow(id) {
 history.scrollRestoration = "manual";
 addEventListener("popstate", () => { leaving = false; fly?.stop(); show(); });
 let leaving = false;
-async function away(then) { // over the earth to the next page, if the map is there
+async function away(then, by = fly) { // over the earth to the next page, if the map is there
   if (leaving) return;
-  leaving = true; await fly?.();
+  leaving = true; await by?.();
   if (leaving) { leaving = false; then(); document.body.classList.add("landed"); }
+}
+async function glow() { // on a phone golden light grows out of the button, fills the screen and opens on the jobs
+  const light = el("div", { className: "glow", ariaHidden: "true" }), from = $("go").getBoundingClientRect(), x = from.left + from.width / 2, y = from.top + from.height / 2;
+  const put = size => `translate(${x}px, ${y}px) translate(-50%, -50%) scale(${size})`, full = 3 * Math.hypot(innerWidth, innerHeight) / 200;
+  document.body.append(light);
+  await light.animate({ transform: [put(.2), put(full)], opacity: [.5, 1, 1] }, { duration: 480, easing: "cubic-bezier(.5, 0, .7, .6)", fill: "forwards" }).finished;
+  requestAnimationFrame(() => { light.animate({ opacity: [1, 0] }, { duration: 620, easing: "ease-out", fill: "forwards" }).finished.then(() => light.remove()); }); // the jobs are ready by then
 }
 for (const type of ["click", "keydown"]) addEventListener(type, () => fly?.stop(), true); // a tap skips the flight; the click is its last part, so it cannot press something on the next page
 document.querySelectorAll("dialog").forEach(d => { d.onclose = () => { if (place().win.at(-1) === d.id) history.back(); }; });
@@ -270,7 +277,7 @@ function fillFrom(text) { // show the student what we found, so it can be correc
 
 $("form").onsubmit = e => {
   e.preventDefault();
-  page === "start" ? away(() => run(mySkills())) : run(mySkills());
+  away(() => run(mySkills()), phone.matches ? glow : fly);
 };
 const dim = () => $("areaSet").classList.toggle("dim", !!wanted($("wish").value));
 let typing;
