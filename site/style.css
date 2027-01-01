@@ -434,7 +434,7 @@ noscript { padding: 1.25rem; font-weight: 700; }
   .search.start { gap: .375rem; padding-block: .375rem; }
   .search .find #wish { height: 2.75rem; }
   .search .cv { gap: .25rem; }
-  .search .drop { padding-block: .375rem; }
+  .search .drop { padding-block: .25rem; }
   .search .card .chip span { padding-block: .3125rem; }
   .search .card .levels span { padding: .375rem 0; }
   .search .card > :is(#areaSet, #kindSet, #langSet) { gap: .375rem; }
@@ -470,7 +470,8 @@ noscript { padding: 1.25rem; font-weight: 700; }
   .bar { display: grid; grid-template-columns: minmax(0, 1fr) auto; padding: 0; background: none !important; border: 0 !important; }
   .groups { display: none; }
   #groupPick, #openFilter { display: flex; align-items: center; gap: .5rem; height: 2.75rem; border-radius: 12px; font-size: 1rem; font-weight: 650; }
-  #groupPick { background: var(--silver); color: var(--on); border: 0; padding: 0 .75rem; }
+  #groupPick { appearance: none; -webkit-appearance: none; color: var(--on); border: 0; padding: 0 2.25rem 0 .875rem; /* Safari keeps its own dark box otherwise; the two small triangles are the arrow */
+    background: linear-gradient(45deg, #0000 50%, var(--on) 50%) calc(100% - 1.3125rem) 54% / .4375rem .4375rem no-repeat, linear-gradient(135deg, var(--on) 50%, #0000 50%) calc(100% - .875rem) 54% / .4375rem .4375rem no-repeat, var(--silver); }
   #groupPick option { background: var(--paper); color: var(--ink); }
   #openFilter { background: var(--tint); padding: 0 .875rem; }
   #openFilter.on { background: var(--main); color: var(--on); }
