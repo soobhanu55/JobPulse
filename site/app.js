@@ -2,7 +2,7 @@
 import { AREAS, KINDS, LANGS, LEVELS, SKILLS, advise, browse, englishInCv, findSkills, germanInCv, languageNamed, languagesInCv, nearby, norm, rank, readAd, score, suggestAreas, wanted, withSkills } from "./match.js";
 import { readCv } from "./cv.js";
 import { prepareFlight } from "./earth.js";
-import { drawMap, FAMILY, familyOf, PLACE_NAMES } from "./map.js";
+import { drawMap, FAMILY, familyOf, isIn, PLACE_NAMES, STATE_NAMES } from "./map.js";
 import { cleanTitle, cvWords, groupOf, inCv } from "./words.js";
 
 const $ = id => document.getElementById(id), DAY = 864e5, PAGE = 20, KEY = "jobpulse", SAFE_LINK = /^https:\/\//;
@@ -77,12 +77,13 @@ function openWindow(id) {
   $(id).showModal();
 }
 history.scrollRestoration = "manual";
-addEventListener("popstate", () => { leaving = false; fly?.stop(); show(); });
+addEventListener("popstate", () => { leaving = false; halt(); show(); });
 let leaving = false;
-async function away(then, by = fly) { // over the earth to the next page, if the map is there
+const halt = () => { fly?.stop(); light?.stop(); };
+async function away(then, by = fly, how = "landed") { // over the earth to the next page, if the map is there
   if (leaving) return;
   leaving = true; await by?.();
-  if (leaving) { leaving = false; then(); document.body.classList.add("landed"); }
+  if (leaving) { leaving = false; then(); document.body.classList.add(how); }
 }
 async function glow() { // on a phone golden light grows out of the button, fills the screen and opens on the jobs
   const light = el("div", { className: "glow", ariaHidden: "true" }), from = $("go").getBoundingClientRect(), x = from.left + from.width / 2, y = from.top + from.height / 2;
@@ -91,7 +92,8 @@ async function glow() { // on a phone golden light grows out of the button, fill
   await light.animate({ transform: [put(.2), put(full)], opacity: [.5, 1, 1] }, { duration: 480, easing: "cubic-bezier(.5, 0, .7, .6)", fill: "forwards" }).finished;
   requestAnimationFrame(() => { light.animate({ opacity: [1, 0] }, { duration: 620, easing: "ease-out", fill: "forwards" }).finished.then(() => light.remove()); }); // the jobs are ready by then
 }
-for (const type of ["click", "keydown"]) addEventListener(type, () => fly?.stop(), true); // a tap skips the flight; the click is its last part, so it cannot press something on the next page
+for (const type of ["click", "keydown"]) addEventListener(type, halt, true); // a tap skips the flight; the click is its last part, so it cannot press something on the next page
+addEventListener("pointerup", () => { if (document.body.classList.contains("flying")) setTimeout(halt, 80); }, true); // Safari gives no click on an empty place
 document.querySelectorAll("dialog").forEach(d => {
   d.onclose = () => { if (place().win.at(-1) === d.id) history.back(); };
   let beside = false; // a click next to the window closes it, but not a text selection that ends there
@@ -111,16 +113,16 @@ const mySkills = () => new Set([...findSkills(`${cvText}\n${$("skillsText").valu
 // On the map the jobs that match are bright, the others step back.
 let spotted = "";
 const lightUp = () => { spotted = ""; showPicks(); const p = profile(new Set()); light?.(p.want || p.areas.size || p.kinds.size < Object.keys(KINDS).length ? new Set(browse(jobs, p).map(r => r.job)) : null); };
-function showSpot(name, x, y, has) { // the city or the state below the pointer; has: whether a job is there
+function showSpot(name, x, y) { // the city or the state below the pointer
   $("spot").hidden = !name;
   if (!name) return;
-  if (name !== spotted) $("spot").replaceChildren(el("b", {}, spotted = name), ` ${plural(browse(jobs, profile(new Set())).filter(r => has(r.job)).length, "job")}`); // counted once for each place
+  if (name !== spotted) $("spot").replaceChildren(el("b", {}, spotted = name), ` ${plural(browse(jobs, profile(new Set())).filter(r => isIn(name, r.job)).length, "job")}`); // counted once for each place
   $("spot").style.transform = `translate(${Math.min(x + 14, innerWidth - $("spot").offsetWidth - 8)}px, ${y - 44}px)`;
 }
 
 function run(skills, city = "") {
   fail("");
-  $("city").replaceChildren(el("option", {}, city)); // a city picked on the map
+  $("city").replaceChildren(el("option", {}, city)); // a city or a state picked on the map
   before = me;
   me = profile(skills);
   render(true); go("jobs"); scroller().scrollTo(0, 0);
@@ -159,20 +161,20 @@ const card = r => el("li", { className: me.plain ? "plain" : r.good ? "good" : r
 
 function render(first) {
   const all = me.plain ? browse(jobs, me) : rank(jobs, me), near = me.plain ? [] : nearby(jobs, me), tips = advise(all, me), names = me.plain ? PLAIN : GROUPS;
-  const city = $("city").value, cities = [...new Set([...all, ...near].flatMap(r => r.job.ci))].sort((a, b) => a.localeCompare(b, "de"));
-  $("city").replaceChildren(el("option", { value: "" }, "All of Germany"), ...cities.map(c => el("option", {}, c)));
-  $("city").value = cities.includes(city) ? city : "";
+  const city = $("city").value, found = [...all, ...near], states = STATE_NAMES.filter(s => found.some(r => isIn(s, r.job))), cities = [...new Set(found.flatMap(r => r.job.ci))].filter(c => !states.includes(c)).sort((a, b) => a.localeCompare(b, "de"));
+  $("city").replaceChildren(el("option", { value: "" }, "All of Germany"), ...[["States", states], ["Cities", cities]].map(([label, list]) => el("optgroup", { label }, ...list.map(c => el("option", {}, c)))));
+  $("city").value = [...states, ...cities].includes(city) ? city : "";
   const mine = r => Object.keys(r.job.l ?? {}).some(s => s in me.langs), asking = [...all, ...near].filter(mine).length;
   $("langBox").hidden = !asking; $("langText").textContent = `Asks for my ${listed(Object.keys(me.langs).filter(s => all.some(r => s in (r.job.l ?? {}))).slice(0, 2)) || "languages"} (${number(asking)})`;
   if (!asking) $("myLang").checked = false;
-  const dated = { visit: isNew }, since = $("since").value, pass = r => (!since || (dated[since]?.(r.job) ?? (r.job.d && age(r.job.d) < +since))) && (!$("myLang").checked || mine(r)) && (!$("city").value || r.job.ci.includes($("city").value)) && (!$("noGerman").checked || !r.job.g);
+  const dated = { visit: isNew }, since = $("since").value, pass = r => (!since || (dated[since]?.(r.job) ?? (r.job.d && age(r.job.d) < +since))) && (!$("myLang").checked || mine(r)) && (!$("city").value || isIn($("city").value, r.job)) && (!$("noGerman").checked || !r.job.g);
   const list = all.filter(pass), far = list.filter(r => r.short > 0);
   const sets = me.plain ? far.length ? { open: list.filter(r => r.short <= 0), more: far.sort((x, y) => x.short - y.short), all: [] } : { open: [], more: [], all: list }
     : { fits: list.filter(r => r.good), learn: list.filter(r => !r.good && r.short <= 0), near: near.filter(pass), language: far.sort((x, y) => x.short - y.short || y.points - x.points) };
   if (first || !sets[group]?.length) group = Object.keys(names).find(g => sets[g].length) ?? Object.keys(names)[0];
 
   const what = me.want ? me.want.terms.join(", ") : [...me.areas].map(a => AREAS[a]).slice(0, 3).join(", ") + (me.areas.size > 3 ? ` +${me.areas.size - 3}` : "");
-  const town = $("city").value, here = all.filter(r => !town || r.job.ci.includes(town)), fits = here.filter(r => r.good).length, reach = here.filter(r => !r.good && r.short <= 0).length;
+  const town = $("city").value, here = all.filter(r => !town || isIn(town, r.job)), fits = here.filter(r => r.good).length, reach = here.filter(r => !r.good && r.short <= 0).length;
   $("headline").textContent = me.plain ? `${plural(reach + fits, "job")}${what ? ` for ${what}` : town ? "" : " for students"}${town ? ` in ${town}` : ""}${reach + fits < here.length ? " in your languages" : ""}` : fits ? `${plural(fits, "job")} ${town ? `in ${town} ` : ""}${fits === 1 ? "fits" : "fit"} you well` : reach ? `${plural(reach, "job")} within reach` : "Nothing close right now";
   $("about").textContent = [!me.plain && what, me.kinds.size < Object.keys(KINDS).length && [...me.kinds].map(k => KINDS[k]).join(", "), me.knows.german && `German ${LEVELS[me.german]}`, me.knows.english && `English ${LEVELS[me.english]}`, ...Object.entries(me.langs).slice(0, 3).map(([s, l]) => `${s} ${LEVELS[l]}`)].filter(Boolean).join(" · ");
   $("groups").replaceChildren(...Object.entries(names).filter(([key]) => !me.plain || sets[key].length).map(([key, name]) => { const b = button(`${name} `, () => { group = key; shown = PAGE; render(); scroller().scrollTo(0, 0); }, { disabled: !sets[key].length }); b.append(el("b", {}, number(sets[key].length))); b.setAttribute("aria-pressed", group === key); return b; }));
@@ -465,7 +467,7 @@ for (const id of ["german", "english", "other"]) $(id).append(...LEVELS.slice(id
 $("views").append(...Object.entries(VIEWS).map(([value, name]) => button(name, () => go(value), { value })));
 try {
   await loadJobs();
-  light = drawMap($("sky"), $("map"), jobs, { ground: $("ground"), spot: showSpot, pick: city => run(mySkills(), city) });
+  light = drawMap($("sky"), $("map"), jobs, { ground: $("ground"), spot: showSpot, pick: (place, dive) => away(() => run(mySkills(), place), dive, "entered") });
   if (light) fly = prepareFlight($("map"), light.place);
   $("map").classList.toggle("none", !light); $("form").classList.toggle("flat", !light); document.documentElement.classList.toggle("whole", !light); // without a map the front page is one page
   const saved = store.load();

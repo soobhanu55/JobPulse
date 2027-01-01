@@ -11,7 +11,7 @@ I built this after applying to hundreds of student jobs myself. Most of the time
 ## What it does
 
 - Shows working student jobs, internships, theses, side jobs and first jobs in Germany **from the last 30 days**, in 18 career areas from law to logistics
-- Opens with a map of Germany built from the jobs themselves: every bead is one open ad, cities become towers, chosen fields light up, the state below the mouse rises out of the map, and a click on a city shows its jobs. The jobs are drawn with plain WebGL and stand on a plate that CSS turns in 3D; it uses fewer pixels on slow devices, and the site works the same without it
+- Opens with a map of Germany built from the jobs themselves: every bead is one open ad, cities become towers, chosen fields light up, the state below the mouse rises out of the map, and a click on a city or a state flies into it and shows its jobs. The jobs and the rising state are drawn with plain WebGL and stand on a plate that CSS turns in 3D; it uses fewer pixels on slow devices, and the site works the same without it
 - With a CV, scores each job from 0 to 100 and says why: skills you have, skills you miss, German and English level
 - Lists the words of each ad that belong in a CV for it, with or without your CV: the job title, skills exactly as the ad writes them, tasks, fields of study and ways of working. With a CV it marks the ones already there, and one click copies the rest
 - Counts which missing skill would open the most jobs, and links to a page to start learning it
