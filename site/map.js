@@ -17,6 +17,8 @@ const inside = (line, x, z) => line.reduce((is, [ax, az], i) => { const [bx, bz]
 const landAt = (x, z) => LANDS.findIndex(line => inside(line, x, z));
 const near = ([x, z]) => LANDS.map((line, i) => [Math.min(...line.map(p => Math.hypot(p[0] - x, p[1] - z))), i]).sort((a, b) => a[0] - b[0])[0][1]; // for a harbour just outside our simple border
 const LAND = Object.fromEntries(Object.entries(CITY).map(([name, at]) => { const i = landAt(...at); return [name, i < 0 ? near(at) : i]; }));
+const ENGLISH = { Bayern: "Bavaria", Hessen: "Hesse", Niedersachsen: "Lower Saxony", "Nordrhein-Westfalen": "North Rhine-Westphalia", "Rheinland-Pfalz": "Rhineland-Palatinate", Sachsen: "Saxony", "Sachsen-Anhalt": "Saxony-Anhalt", "Thüringen": "Thuringia" };
+const STATE = Object.keys(STATES).map(name => ENGLISH[name] ?? name);
 const PEAK = .12, LAYERS = 12, SLOPE = .05; // how high a state rises, in how many layers, and how much smaller it gets on the way up
 
 const VERTEX = `
@@ -134,7 +136,7 @@ export function drawMap(canvas, frame, jobs, { spot, pick, ground }) {
 
   function under(e) { // the city below the pointer, and its state or the state of the land there
     const box = canvas.getBoundingClientRect(), x = e.clientX - box.left, y = e.clientY - box.top, c = Math.cos(turn), s = Math.sin(turn);
-    let best = -1, close = 26;
+    let best = -1, close = e.pointerType === "touch" ? 14 : 26; // on a phone the cities stand close, and a state must have room too
     names.forEach((name, i) => {
       if (shining && !shining.has(name)) return;
       const [hx, hz] = CITY[name], tall = Math.floor(count[name] / base(room[name]) ** 2) * STEP, px = hx * c + hz * s, pz = hz * c - hx * s;
@@ -147,19 +149,22 @@ export function drawMap(canvas, frame, jobs, { spot, pick, ground }) {
   }
   const point = e => { // a rising tower leaves the pointer, but the city stays chosen until the pointer really moves
     if (over && seen && Math.hypot(e.clientX - seen.clientX, e.clientY - seen.clientY) < 4) return;
-    seen = e; [hot, up] = under(e); frame.classList.toggle("hit", hot >= 0); spot(names[hot], e.clientX, e.clientY);
+    seen = e; [hot, up] = under(e); frame.classList.toggle("hit", hot >= 0); const city = names[hot], land = up;
+    spot(city ?? STATE[land], e.clientX, e.clientY, city ? j => j.ci.includes(city) : j => j.ci.some(c => LAND[c] === land));
   };
+  let rest = 0; // after a tap the state and its name stay for a moment
+  const clear = () => { clearTimeout(rest); over = false; seen = null; hot = up = -1; spot(); move(); };
   addEventListener("pointermove", e => { if (e.pointerType !== "touch" && !over) aim = (e.clientX / innerWidth - .5) * .7; move(); }, { passive: true });
-  frame.addEventListener("pointermove", point); frame.addEventListener("pointerdown", point);
+  frame.addEventListener("pointermove", point); frame.addEventListener("pointerdown", e => { clearTimeout(rest); point(e); });
   frame.addEventListener("pointerenter", e => { over = e.pointerType !== "touch"; }); // the map stands still while the pointer picks a city
-  frame.addEventListener("pointerleave", () => { over = false; seen = null; hot = up = -1; spot(); move(); });
-  frame.addEventListener("click", e => { if (hot < 0 && !over) [hot] = under(e); if (hot >= 0) { const name = names[hot]; hot = up = -1; seen = null; spot(); pick(name); } });
+  frame.addEventListener("pointerleave", e => { if (e.pointerType === "touch") rest = setTimeout(clear, 3000); else clear(); });
+  frame.addEventListener("click", () => { if (hot >= 0) { const name = names[hot]; clear(); pick(name); } });
   addEventListener("keydown", move); document.addEventListener("visibilitychange", move);
   new ResizeObserver(() => { fit(); move(); }).observe(frame); // also when the front page opens again
   canvas.addEventListener("webglcontextlost", e => e.preventDefault()); canvas.addEventListener("webglcontextrestored", () => { setUp(); fit(); move(); });
   fit(); move();
 
-  lightUp.spin = away => { spin = quality ? 1 : 0; leaving = away; last = 0; move(); }; // once around, when this page goes or comes back
+  lightUp.spin = away => { clear(); spin = quality ? 1 : 0; leaving = away; last = 0; move(); }; // once around, when this page goes or comes back
   return lightUp;
 
   function lightUp(chosen) { // a Set of jobs, or nothing for all
